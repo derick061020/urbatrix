@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\DB;
  * Recoloca los campos de los clientes importados de Bitrix. El importador leía
  * a partir de «Broker» tres columnas de más: el broker guardaba el proyecto, la
  * agencia la nacionalidad, y así hasta el cónyuge. La fila original está en
- * users.crm_raw, así que se vuelve a leer de ahí.
+ * users.crm_raw, así que se vuelve a leer de ahí. Ojo: MySQL guarda ese JSON
+ * con las claves reordenadas, así que se busca por nombre de columna, con el
+ * orden real de la cabecera del CSV de Bitrix (database/data/clientes.csv).
  *
  * Sólo cambia un campo si aún tiene el valor mal importado (o está vacío): lo
  * que alguien haya corregido a mano se respeta. Además, las reservas sin broker
@@ -22,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  */
 class FixCrmFields extends Command
 {
-    protected $signature = 'clients:fix-crm-fields {--apply : Guardar los cambios}';
+    protected $signature = 'clients:fix-crm-fields {--apply : Guardar los cambios} {--csv= : CSV de Bitrix del que leer la cabecera}';
 
     protected $description = 'Recoloca broker, agencia y demás campos de Bitrix desplazados en la importación';
 
@@ -41,13 +43,29 @@ class FixCrmFields extends Command
     public function handle(): int
     {
         $apply = (bool) $this->option('apply');
+        $csv = $this->option('csv') ?: database_path('data/clientes.csv');
+        if (! is_readable($csv) || ! ($fh = fopen($csv, 'r'))) {
+            $this->error("No se puede leer la cabecera de $csv");
+            return self::FAILURE;
+        }
+        $header = array_map(fn ($h) => trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $h)), fgetcsv($fh) ?: []);
+        fclose($fh);
+        if (($header[60] ?? '') !== 'Broker' || ($header[61] ?? '') !== 'Agencia') {
+            $this->error('La cabecera no tiene «Broker» y «Agencia» en las columnas 60 y 61.');
+            return self::FAILURE;
+        }
         $users = 0; $fields = 0; $kept = 0; $res = 0;
 
-        DB::transaction(function () use ($apply, &$users, &$fields, &$kept, &$res) {
-            User::whereNotNull('crm_raw')->chunkById(500, function ($chunk) use ($apply, &$users, &$fields, &$kept, &$res) {
+        DB::transaction(function () use ($apply, $header, &$users, &$fields, &$kept, &$res) {
+            User::whereNotNull('crm_raw')->chunkById(500, function ($chunk) use ($apply, $header, &$users, &$fields, &$kept, &$res) {
                 foreach ($chunk as $user) {
-                    $raw = array_values((array) $user->crm_raw);
-                    if (count($raw) < 91) continue;
+                    $byName = (array) $user->crm_raw;
+                    if (array_is_list($byName)) {
+                        $raw = $byName;
+                    } else {
+                        $raw = array_map(fn ($h) => $byName[$h] ?? '', $header);
+                    }
+                    if (count($raw) < 94) continue;
                     $changed = false;
                     foreach (self::MAP as $field => $i) {
                         $good  = $this->fix($raw[$i] ?? '');
