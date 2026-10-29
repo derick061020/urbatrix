@@ -142,6 +142,40 @@ class Unit extends Model
         });
     }
 
+    /** Precio con el descuento (fly & buy, etc.) ya restado: lo que paga el cliente. */
+    public function netPrice(): float
+    {
+        return max(0, (float) $this->price - (float) $this->discount);
+    }
+
+    /**
+     * Importe tecleado como sea («10,000», «10.000», «$10,000.50», «10.000,50»)
+     * a número. El campo era type=number y con separador de miles el
+     * navegador lo mandaba vacío: el descuento se guardaba a 0.
+     */
+    public static function parseMoney($v): ?string
+    {
+        if ($v === null) return null;
+        $s = preg_replace('/[^\d.,-]/', '', (string) $v);
+        if ($s === '' || $s === '-') return null;
+        $lastDot = strrpos($s, '.'); $lastComma = strrpos($s, ',');
+        if ($lastDot !== false && $lastComma !== false) {
+            $dec = $lastDot > $lastComma ? '.' : ',';
+        } elseif ($lastDot !== false || $lastComma !== false) {
+            $sep = $lastDot !== false ? '.' : ',';
+            $after = strlen($s) - strrpos($s, $sep) - 1;
+            // Un solo separador seguido de 3 cifras es de miles (10,000 / 10.000).
+            $dec = (substr_count($s, $sep) === 1 && $after !== 3) ? $sep : null;
+        } else {
+            $dec = null;
+        }
+        $int = $dec ? substr($s, 0, strrpos($s, $dec)) : $s;
+        $frac = $dec ? substr($s, strrpos($s, $dec) + 1) : '';
+        $int = str_replace(['.', ','], '', $int);
+
+        return $frac !== '' ? $int . '.' . preg_replace('/\D/', '', $frac) : $int;
+    }
+
     public function wishlists()
     {
         return $this->hasMany(\App\Models\Wishlist::class);

@@ -241,20 +241,19 @@
                                 </div>
                             </td>
                             <td><span class="crm-pill bg-{{ $rolePill[1] }}-soft text-{{ $rolePill[1] }}">{{ $rolePill[0] }}</span></td>
-                            {{-- Broker y agencia salen de la reserva, no de
-                                 users.broker / users.agency: esas columnas
-                                 vienen del CRM anterior mal mapeadas (guardan
-                                 el proyecto y la nacionalidad). --}}
+                            {{-- Broker y agencia: los de la reserva y, sin ella, los
+                                 de la ficha de Bitrix (clients:fix-crm-fields). --}}
+                            @php $uBroker = $r?->broker_name ?: $u->broker; $uAgency = $r?->agency ?: $u->agency; @endphp
                             <td>
-                                @if($r?->broker_name)
-                                    <div class="text-[13px] text-ink-800">{{ $r->broker_name }}</div>
+                                @if($uBroker)
+                                    <div class="text-[13px] text-ink-800">{{ $uBroker }}</div>
                                 @else
                                     <span class="text-[12px] text-ink-400">—</span>
                                 @endif
                             </td>
                             <td>
-                                @if($r?->agency)
-                                    <span class="crm-pill bg-ink-100 text-ink-600">{{ $r->agency }}</span>
+                                @if($uAgency)
+                                    <span class="crm-pill bg-ink-100 text-ink-600">{{ $uAgency }}</span>
                                 @else
                                     <span class="text-[12px] text-ink-400">—</span>
                                 @endif
@@ -295,8 +294,8 @@
                                             data-email="{{ $u->email }}"
                                             data-extra="{{ json_encode($u->extraEmails()) }}"
                                             data-reservation="{{ $r?->id }}"
-                                            data-broker="{{ $r?->broker_name }}"
-                                            data-agency="{{ $r?->agency }}"
+                                            data-broker="{{ $uBroker }}"
+                                            data-agency="{{ $uAgency }}"
                                             data-phone="{{ $u->phone }}"
                                             data-country="{{ $u->country }}"
                                             data-role="{{ $u->role }}"
@@ -395,7 +394,7 @@
             <div id="eu-origen" class="border-t border-ink-100 pt-4">
                 <input type="hidden" name="reservation_id" id="eu-reservation">
                 <div class="text-[13px] font-semibold text-ink-900 mb-1">{{ __('Broker y agencia') }}</div>
-                <div class="text-[11px] text-ink-500 mb-3">{{ __('Quién trajo al cliente. Se guarda en su reserva más reciente.') }}</div>
+                <div class="text-[11px] text-ink-500 mb-3">{{ __('Quién trajo al cliente. Se guarda en su ficha y en su reserva más reciente.') }}</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="text-[12px] font-semibold text-ink-700">{{ __('Broker') }}</label>
@@ -406,8 +405,8 @@
                         <input type="text" name="agency" id="eu-agency" list="eu-agencies" maxlength="255" class="crm-input pl-3 mt-1" placeholder="{{ __('Nombre de la agencia') }}">
                     </div>
                 </div>
-                <datalist id="eu-brokers">@foreach(\App\Models\Reservation::whereNotNull('broker_name')->distinct()->orderBy('broker_name')->pluck('broker_name') as $v)<option value="{{ $v }}">@endforeach</datalist>
-                <datalist id="eu-agencies">@foreach(\App\Models\Reservation::whereNotNull('agency')->distinct()->orderBy('agency')->pluck('agency') as $v)<option value="{{ $v }}">@endforeach</datalist>
+                <datalist id="eu-brokers">@foreach(\App\Models\Reservation::whereNotNull('broker_name')->distinct()->pluck('broker_name')->merge(\App\Models\User::where('role', 'user')->whereNotNull('broker')->distinct()->pluck('broker'))->filter()->unique()->sort() as $v)<option value="{{ $v }}">@endforeach</datalist>
+                <datalist id="eu-agencies">@foreach(\App\Models\Reservation::whereNotNull('agency')->distinct()->pluck('agency')->merge(\App\Models\User::where('role', 'user')->whereNotNull('agency')->distinct()->pluck('agency'))->filter()->unique()->sort() as $v)<option value="{{ $v }}">@endforeach</datalist>
             </div>
 
             <div class="border-t border-ink-100 pt-4">
@@ -452,7 +451,7 @@
         document.getElementById('eu-reservation').value = d.reservation || '';
         document.getElementById('eu-broker').value      = d.broker || '';
         document.getElementById('eu-agency').value      = d.agency || '';
-        document.getElementById('eu-origen').hidden     = !d.reservation;
+
         f.querySelector('input[name=password]').value = '';
         f.querySelector('input[name=password_confirmation]').value = '';
         document.getElementById('modal-editar-usuario').showModal();

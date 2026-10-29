@@ -9,11 +9,11 @@
     // haya tocado—, así que nunca mostraba a nadie. Ahora manda quien trajo al
     // cliente y, si no consta, el asesor que configuró el presupuesto, ya
     // resuelto a nombre.
-    $agente = $reservation?->broker_name
+    $agente = $reservation?->broker_name ?: $user->broker
         ?: ($reservation?->budget_configured_by
             ? (\App\Models\User::find($reservation->budget_configured_by)?->name ?: '—')
             : '—');
-    $agencia = $reservation?->agency;
+    $agencia = $reservation?->agency ?: $user->agency;
     // «3 / 6» a secas se leía como «3 de 6 documentos»; es el número de etapa.
     [$stageN, $stageTot] = array_map('trim', explode('/', $stage[0]));
     $unitName = $unit ? ($unit->custom_id ?? $unit->name ?? '—') : '—';
@@ -23,7 +23,7 @@
         'id' => $user->id, 'first' => $user->first_name, 'last' => $user->last_name,
         'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone,
         'country' => $user->country, 'role' => $user->role, 'extra' => $extraEmails,
-        'reservation' => $reservation?->id, 'broker' => $reservation?->broker_name, 'agency' => $reservation?->agency,
+        'reservation' => $reservation?->id, 'broker' => $reservation?->broker_name ?: $user->broker, 'agency' => $reservation?->agency ?: $user->agency,
     ]);
 @endphp
 

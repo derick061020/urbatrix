@@ -3070,5 +3070,18 @@
   "Nombre de la agencia": "Agency name",
   "Este cliente ya está registrado: :n (:e). Elígelo en «Cliente existente».": "This client is already registered: :n (:e). Pick them under “Existing client”.",
   "Este cliente ya está registrado:": "This client is already registered:",
-  "Usar este cliente": "Use this client"
+  "Usar este cliente": "Use this client",
+  "Quién trajo al cliente. Se guarda en su ficha y en su reserva más reciente.": "Who brought the client. Saved on their profile and most recent reservation.",
+  "Editar expediente": "Edit file",
+  "en otro expediente": "in another file",
+  "Al cambiarla, la nueva toma el estado de la anterior y la anterior vuelve a estar disponible.": "When changed, the new unit takes the previous one's status and the previous one becomes available again.",
+  "Fecha de la reserva": "Reservation date",
+  "La unidad :u ya está en el expediente de :c.": "Unit :u is already in :c's file.",
+  "La :u vuelve a estar disponible.": "Unit :u is available again.",
+  "La :u queda como :s.": "Unit :u is now :s.",
+  "vendida": "sold",
+  "reservada": "reserved",
+  "Expediente actualizado.": "File updated.",
+  "desc.": "disc.",
+  "Bloqueada": "Held"
 }

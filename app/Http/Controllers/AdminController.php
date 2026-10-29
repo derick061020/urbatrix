@@ -390,6 +390,9 @@ class AdminController extends Controller
 
     public function storeUnit(Request $request)
     {
+        foreach (['price', 'discount'] as $field) {
+            if ($request->has($field)) $request->merge([$field => Unit::parseMoney($request->input($field))]);
+        }
         $validator = Validator::make($request->all(), [
             'name'   => 'required|string|max:255',
             'type'   => 'required|string|max:50',
@@ -432,6 +435,9 @@ class AdminController extends Controller
 
         foreach ($booleanFields as $field) {
             $request->merge([$field => $request->boolean($field)]);
+        }
+        foreach (['price', 'discount'] as $field) {
+            if ($request->has($field)) $request->merge([$field => Unit::parseMoney($request->input($field))]);
         }
 
         $validated = $request->validate([
@@ -570,6 +576,7 @@ class AdminController extends Controller
      */
     public function bulkDiscount(Request $request)
     {
+        if ($request->has('value')) $request->merge(['value' => Unit::parseMoney($request->input('value'))]);
         $data = $request->validate([
             'scope'       => 'required|in:all,group,selected',
             'group_by'    => 'required_if:scope,group|nullable|in:status,type',
@@ -1036,7 +1043,7 @@ class AdminController extends Controller
             ->first();
 
         $unit  = $reservation?->unit;
-        $price = (float) ($unit->price ?? $reservation->unit_price ?? 0);
+        $price = (float) ($unit ? $unit->netPrice() : ($reservation->unit_price ?? 0));
         $paid  = $reservation ? (float) $reservation->payments->where('status', 'paid')->sum('amount') : 0;
         $pct   = $price > 0 ? min(100, round($paid / $price * 100)) : 0;
 
@@ -1690,6 +1697,75 @@ class AdminController extends Controller
      * Elimina un expediente (reserva). Pagos, documentos y mensajes se borran
      * en cascada por las claves foráneas de sus tablas.
      */
+    /**
+     * Corregir un expediente mal cargado: datos del cliente, unidad, fecha y
+     * origen (broker y agencia). Al cambiar de unidad, la nueva toma el estado
+     * que tenía la anterior (reservada/vendida) y la anterior vuelve a estar
+     * disponible si ningún otro expediente la usa.
+     */
+    public function updateExpediente(Request $request, Reservation $reservation)
+    {
+        $data = $request->validate([
+            'first_name'  => 'required|string|max:255',
+            'last_name'   => 'nullable|string|max:255',
+            'email'       => 'required|email|max:255',
+            'phone'       => 'nullable|string|max:30',
+            'country'     => 'nullable|string|max:255',
+            'unit_id'     => 'nullable|exists:units,id',
+            'fecha'       => 'required|date',
+            'broker_name' => 'nullable|string|max:255',
+            'agency'      => 'nullable|string|max:255',
+        ]);
+
+        $old = $reservation->unit;
+        $new = $data['unit_id'] ? Unit::find($data['unit_id']) : null;
+        $notes = [];
+
+        if ($new && $new->id !== $old?->id) {
+            $otro = Reservation::where('unit_id', $new->id)->where('id', '!=', $reservation->id)->first();
+            if ($otro) {
+                return back()->withErrors(['unit_id' => __('La unidad :u ya está en el expediente de :c.', ['u' => $new->custom_id ?? $new->name, 'c' => trim($otro->first_name . ' ' . $otro->last_name)])])->withInput();
+            }
+        }
+
+        DB::transaction(function () use ($reservation, $data, $old, $new, &$notes) {
+            if (($new?->id) !== ($old?->id)) {
+                $heldStatus = $old && in_array(strtoupper((string) $old->status), ['RESERVED', 'SOLD', 'HELD', 'PENDING'], true) ? strtoupper($old->status) : 'RESERVED';
+                if ($old && ! Reservation::where('unit_id', $old->id)->where('id', '!=', $reservation->id)->exists()) {
+                    $old->update(['status' => 'AVAILABLE', 'reserved_until' => null, 'reserved_by_reservation_id' => null]);
+                    $notes[] = __('La :u vuelve a estar disponible.', ['u' => $old->custom_id ?? $old->name]);
+                }
+                if ($new && strtoupper((string) $new->status) === 'AVAILABLE') {
+                    $new->update(['status' => $heldStatus, 'reserved_by_reservation_id' => $reservation->id]);
+                    $notes[] = __('La :u queda como :s.', ['u' => $new->custom_id ?? $new->name, 's' => __($heldStatus === 'SOLD' ? 'vendida' : 'reservada')]);
+                }
+            }
+
+            $reservation->fill([
+                'first_name'         => $data['first_name'],
+                'last_name'          => $data['last_name'] ?? '',
+                'email'              => $data['email'],
+                'phone'              => $data['phone'] ?? '',
+                'country'            => $data['country'] ?? '',
+                'unit_id'            => $new?->id,
+                'broker_name'        => trim((string) ($data['broker_name'] ?? '')) ?: null,
+                'agency'             => trim((string) ($data['agency'] ?? '')) ?: null,
+            ]);
+            // La fecha sólo si cambia: es el ancla del plan de pagos.
+            if (optional($reservation->payment_start_date ?? $reservation->created_at)->toDateString() !== $data['fecha']) {
+                $reservation->payment_start_date = $data['fecha'];
+                $reservation->created_at = $data['fecha'];
+            }
+            foreach (['unit_name' => $new ? ($new->name ?? $new->custom_id) : null, 'unit_price' => $new ? (string) $new->price : null] as $col => $v) {
+                if (\Illuminate\Support\Facades\Schema::hasColumn('reservations', $col)) $reservation->{$col} = $v;
+            }
+            $reservation->save();
+        });
+
+        return redirect()->route('admin.crm.expediente.detalle', $reservation->id)
+            ->with('success', trim(__('Expediente actualizado.') . ' ' . implode(' ', $notes)));
+    }
+
     public function deleteExpediente(Reservation $reservation)
     {
         $reservation->delete();
@@ -4840,12 +4916,16 @@ class AdminController extends Controller
             'agency'         => ['nullable', 'string', 'max:255'],
         ]);
 
-        if (! empty($data['reservation_id'])) {
-            $res = Reservation::where('id', $data['reservation_id'])->where('user_id', $user->id)->first();
-            $res?->update([
+        if ($request->has('broker_name') || $request->has('agency')) {
+            $origen = [
                 'broker_name' => trim((string) ($data['broker_name'] ?? '')) ?: null,
                 'agency'      => trim((string) ($data['agency'] ?? '')) ?: null,
-            ]);
+            ];
+            $user->broker = $origen['broker_name'];
+            $user->agency = $origen['agency'];
+            if (! empty($data['reservation_id'])) {
+                Reservation::where('id', $data['reservation_id'])->where('user_id', $user->id)->first()?->update($origen);
+            }
         }
 
         if (!empty($data['password'])) {

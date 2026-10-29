@@ -13,7 +13,9 @@
     $phone   = $reservation->phone ?? '';
     $unidad  = $reservation->unit?->custom_id ?? $reservation->unit?->name ?? '—';
     $proyecto= 'Makai Residences';
-    $precio  = (float)($reservation->unit?->price ?? 0);
+    // Con el descuento de la unidad ya restado (fly & buy…).
+    $precio  = (float)($reservation->unit?->netPrice() ?? 0);
+    $descuento = (float)($reservation->unit?->discount ?? 0);
     $paid    = (float)($reservation->payments?->sum('paid_amount') ?? 0);
     $pct     = $precio > 0 ? round(($paid / $precio) * 100) : 0;
 
@@ -23,6 +25,58 @@
 <div class="p-4 sm:p-6 lg:p-8 space-y-4">
 
     @if(session('success'))<div class="px-4 py-2 rounded-lg bg-ok-soft text-ok-dark text-[12px]">{{ session('success') }}</div>@endif
+
+    {{-- Corregir lo que se cargó mal: datos del cliente, unidad, fecha y origen. --}}
+    @php
+        $exUnits = \App\Models\Unit::orderBy('custom_id')->get(['id', 'custom_id', 'name', 'status', 'price']);
+        $exTaken = \App\Models\Reservation::whereNotNull('unit_id')->where('id', '!=', $reservation->id)->pluck('unit_id')->flip();
+        $exFecha = optional($reservation->payment_start_date ?? $reservation->created_at)->toDateString();
+        $exStatus = ['AVAILABLE' => __('Disponible'), 'RESERVED' => __('Reservada'), 'SOLD' => __('Vendida'), 'HELD' => __('Bloqueada'), 'PENDING' => __('Pendiente')];
+    @endphp
+    <dialog id="modal-editar-expediente" class="rounded-2xl p-0 backdrop:bg-black/40 m-auto">
+        <form method="POST" action="{{ route('admin.crm.expediente.update', $reservation->id) }}" class="w-[560px] max-w-[95vw] bg-white rounded-2xl overflow-hidden">
+            @csrf
+            <div class="px-6 py-4 border-b border-ink-100 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg border border-ink-200 flex items-center justify-center text-ink-600"><i class="pi pi-pencil"></i></div>
+                <div class="text-[15px] font-bold text-ink-900 flex-1">{{ __('Editar expediente') }}</div>
+                <button type="button" onclick="this.closest('dialog').close()" class="text-ink-400 hover:text-ink-700 p-1"><i class="pi pi-times text-[12px]"></i></button>
+            </div>
+            <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+                @if($errors->any())
+                    <div class="px-4 py-3 rounded-lg bg-err-soft border border-err/30 text-err text-[12px]" data-ex-err>{{ $errors->first() }}</div>
+                @endif
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div><label class="text-[12px] font-semibold text-ink-700">{{ __('Nombre') }}</label><input name="first_name" required value="{{ old('first_name', $reservation->first_name) }}" class="crm-input pl-3 mt-1"></div>
+                    <div><label class="text-[12px] font-semibold text-ink-700">{{ __('Apellido') }}</label><input name="last_name" value="{{ old('last_name', $reservation->last_name) }}" class="crm-input pl-3 mt-1"></div>
+                    <div class="sm:col-span-2"><label class="text-[12px] font-semibold text-ink-700">{{ __('Correo electrónico') }}</label><input type="email" name="email" required value="{{ old('email', $reservation->email) }}" class="crm-input pl-3 mt-1"></div>
+                    <div><label class="text-[12px] font-semibold text-ink-700">{{ __('Teléfono') }}</label><input name="phone" value="{{ old('phone', $reservation->phone) }}" class="crm-input pl-3 mt-1"></div>
+                    <div><label class="text-[12px] font-semibold text-ink-700">{{ __('País') }}</label><input name="country" value="{{ old('country', $reservation->country) }}" class="crm-input pl-3 mt-1"></div>
+                    <div class="sm:col-span-2">
+                        <label class="text-[12px] font-semibold text-ink-700">{{ __('Unidad') }}</label>
+                        <select name="unit_id" class="crm-input pl-3 mt-1">
+                            <option value="">{{ __('Sin unidad') }}</option>
+                            @foreach($exUnits as $u)
+                                @php $taken = isset($exTaken[$u->id]); @endphp
+                                <option value="{{ $u->id }}" @selected((string) old('unit_id', $reservation->unit_id) === (string) $u->id) @disabled($taken)>{{ $u->custom_id ?? $u->name }} · ${{ number_format((float) $u->price) }} · {{ $taken ? __('en otro expediente') : ($exStatus[strtoupper((string) $u->status)] ?? $u->status) }}</option>
+                            @endforeach
+                        </select>
+                        <p class="text-[11px] text-ink-500 mt-1.5">{{ __('Al cambiarla, la nueva toma el estado de la anterior y la anterior vuelve a estar disponible.') }}</p>
+                    </div>
+                    <div><label class="text-[12px] font-semibold text-ink-700">{{ __('Fecha de la reserva') }}</label><input type="date" name="fecha" required value="{{ old('fecha', $exFecha) }}" class="crm-input pl-3 mt-1"></div>
+                    <div></div>
+                    <div><label class="text-[12px] font-semibold text-ink-700">{{ __('Broker') }}</label><input name="broker_name" value="{{ old('broker_name', $reservation->broker_name) }}" class="crm-input pl-3 mt-1"></div>
+                    <div><label class="text-[12px] font-semibold text-ink-700">{{ __('Agencia') }}</label><input name="agency" value="{{ old('agency', $reservation->agency) }}" class="crm-input pl-3 mt-1"></div>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t border-ink-100 flex items-center gap-2 justify-end bg-ink-50">
+                <button type="button" onclick="this.closest('dialog').close()" class="crm-btn crm-btn-ghost">{{ __('Cancelar') }}</button>
+                <button type="submit" class="crm-btn crm-btn-primary"><i class="pi pi-check"></i> {{ __('Guardar cambios') }}</button>
+            </div>
+        </form>
+    </dialog>
+    @if($errors->any() && old('fecha'))
+        <script>document.addEventListener('DOMContentLoaded', () => document.getElementById('modal-editar-expediente').showModal());</script>
+    @endif
 
     {{-- Client header --}}
     <div class="crm-card p-5">
@@ -39,6 +93,7 @@
                 {{-- El asesor es el agente de la unidad; aquí salía el propio cliente ($reservation->user). --}}
                 <span class="crm-pill bg-ink-100 text-ink-600">{{ __('Asesor') }}: <span class="font-bold ml-1 text-ink-900">{{ $reservation->unit?->agent?->name ?? __('Sin asignar') }}</span></span>
                 <span class="crm-pill bg-{{ $estadoColor }}-soft text-{{ $estadoColor }}">● {{ $estado }}</span>
+                <button type="button" onclick="document.getElementById('modal-editar-expediente').showModal()" class="crm-btn crm-btn-ghost"><i class="pi pi-pencil"></i> {{ __('Editar expediente') }}</button>
             </div>
         </div>
 
@@ -46,7 +101,7 @@
             @php $info = [
                 ['UNIDAD',      $unidad],
                 ['PROYECTO',    $proyecto],
-                ['PRECIO TOTAL','$'.number_format($precio)],
+                ['PRECIO TOTAL','$'.number_format($precio).($descuento > 0 ? ' · '.__('desc.').' $'.number_format($descuento) : '')],
                 ['PAGADO',      '$'.number_format($paid).' ('.$pct.'%)'],
             ]; @endphp
             @foreach($info as $idx => $i)

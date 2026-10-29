@@ -56,14 +56,14 @@
             <label class="text-[12px] font-semibold text-ink-700">{{ __('Precio') }} <span class="text-err">*</span></label>
             <div class="relative mt-1">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-500">$</span>
-                <input type="number" step="0.01" min="0" name="price" required value="{{ old('price', $u->price ?? 0) }}" class="crm-input pl-7">
+                <input type="text" inputmode="decimal" name="price" required value="{{ old('price', $u->price ?? 0) }}" class="crm-input pl-7">
             </div>
         </div>
         <div>
             <label class="text-[12px] font-semibold text-ink-700">{{ __('Descuento') }}</label>
             <div class="relative mt-1">
                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-500">$</span>
-                <input type="number" step="0.01" min="0" name="discount" value="{{ old('discount', $u->discount ?? '') }}" class="crm-input pl-7">
+                <input type="text" inputmode="decimal" name="discount" value="{{ old('discount', $u->discount ?? '') }}" placeholder="0" class="crm-input pl-7">
             </div>
             <p class="text-[10px] text-ink-400 mt-1">{{ __('Se resta del precio en las tarjetas. También editable en masa desde "Descuentos".') }}</p>
         </div>

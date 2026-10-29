@@ -2906,5 +2906,18 @@
   "Nombre de la agencia": "Nombre de la agencia",
   "Este cliente ya está registrado: :n (:e). Elígelo en «Cliente existente».": "Este cliente ya está registrado: :n (:e). Elígelo en «Cliente existente».",
   "Este cliente ya está registrado:": "Este cliente ya está registrado:",
-  "Usar este cliente": "Usar este cliente"
+  "Usar este cliente": "Usar este cliente",
+  "Quién trajo al cliente. Se guarda en su ficha y en su reserva más reciente.": "Quién trajo al cliente. Se guarda en su ficha y en su reserva más reciente.",
+  "Editar expediente": "Editar expediente",
+  "en otro expediente": "en otro expediente",
+  "Al cambiarla, la nueva toma el estado de la anterior y la anterior vuelve a estar disponible.": "Al cambiarla, la nueva toma el estado de la anterior y la anterior vuelve a estar disponible.",
+  "Fecha de la reserva": "Fecha de la reserva",
+  "La unidad :u ya está en el expediente de :c.": "La unidad :u ya está en el expediente de :c.",
+  "La :u vuelve a estar disponible.": "La :u vuelve a estar disponible.",
+  "La :u queda como :s.": "La :u queda como :s.",
+  "vendida": "vendida",
+  "reservada": "reservada",
+  "Expediente actualizado.": "Expediente actualizado.",
+  "desc.": "desc.",
+  "Bloqueada": "Bloqueada"
 }

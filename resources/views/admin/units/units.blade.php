@@ -527,7 +527,7 @@
                     <label class="text-[12px] font-semibold text-ink-700 block mb-1">{{ __('Valor') }}</label>
                     <div class="relative">
                         <span id="dd-prefix" class="absolute top-1/2 -translate-y-1/2 left-3 text-ink-400 text-[13px]">$</span>
-                        <input type="number" step="0.01" min="0" name="value" id="dd-value" class="crm-input pl-7 w-full" placeholder="0.00">
+                        <input type="text" inputmode="decimal" name="value" id="dd-value" class="crm-input pl-7 w-full" placeholder="0.00">
                     </div>
                 </div>
             </div>

@@ -25,7 +25,7 @@ class PaymentReceiptData
         $reservation = $payment->reservation;
 
         $unit    = $reservation->unit;
-        $price   = (float) ($unit->price ?? $reservation->unit_price ?? 0);
+        $price   = (float) ($unit ? $unit->netPrice() : ($reservation->unit_price ?? 0));
         $paid    = (float) $reservation->payments()->where('status', 'paid')->sum('amount');
         $balance = max(0, $price - $paid);
 

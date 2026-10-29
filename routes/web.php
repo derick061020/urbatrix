@@ -309,6 +309,7 @@ Route::prefix('admin')->middleware(['admin'])->group(function () {
     Route::get('/crm/expedientes',  [AdminController::class, 'crmExpedientes'])->name('admin.crm.expedientes');
     Route::post('/crm/expedientes/bulk-delete', [AdminController::class, 'bulkDeleteExpedientes'])->name('admin.crm.expedientes.bulk-delete');
     Route::delete('/crm/expedientes/{reservation}', [AdminController::class, 'deleteExpediente'])->name('admin.crm.expediente.delete');
+    Route::post('/crm/expedientes/{reservation}/editar', [AdminController::class, 'updateExpediente'])->name('admin.crm.expediente.update');
     Route::post('/crm/expedientes/{reservation}/budget',        [AdminController::class, 'saveBudget'])->name('admin.crm.budget.save');
     Route::post('/crm/expedientes/{reservation}/budget/revert', [AdminController::class, 'revertBudget'])->name('admin.crm.budget.revert');
     // Admin contract management (upload new version, reply observations)

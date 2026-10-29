@@ -127,7 +127,7 @@
                             $init = strtoupper(substr($r->first_name ?? 'C', 0, 1) . substr($r->last_name ?? '', 0, 1));
                             [$estado, $color, $step] = $r->pipelineStage();
                             $stepName = $estado;
-                            $total  = (float)($r->unit?->price ?? 0);
+                            $total  = (float)($r->unit?->netPrice() ?? 0);
                             $paidSum= $r->payments?->where('status', 'paid')->sum('amount') ?? 0;
                             $pct    = $total > 0 ? round(($paidSum / $total) * 100) : 0;
                             $bg = $avBg[$r->id % count($avBg)];

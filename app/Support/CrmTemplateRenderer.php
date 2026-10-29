@@ -118,7 +118,7 @@ class CrmTemplateRenderer
         $r->loadMissing('unit.project', 'unit.agent', 'unit.brokers', 'user');
         $unit  = $r->unit;
         $agent = $unit?->agent;
-        $price = (float) ($unit->price ?? $r->unit_price ?? 0);
+        $price = (float) ($unit ? $unit->netPrice() : ($r->unit_price ?? 0));
 
         $reservationPayment = $r->payments()
             ->where('payment_type', 'reservation')->first()
