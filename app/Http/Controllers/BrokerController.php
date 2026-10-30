@@ -110,7 +110,9 @@ class BrokerController extends Controller
      */
     private function referralSlug(?Agent $agent): string
     {
-        return $agent ? Str::slug($agent->name) : 'broker';
+        // El código real del usuario: /r/{código} atribuye el cliente
+        // (App\Support\Referral). Antes era el nombre en slug y daba 404.
+        return Auth::user()->referralCode();
     }
 
     /**
@@ -162,6 +164,12 @@ class BrokerController extends Controller
             'goalTarget'   => $goalTarget,
             'goalProgress' => $goalProgress,
             'referral'     => $this->referralSlug($agent),
+            // Quién ha entrado por su enlace y quién ya tiene cuenta.
+            'referidos'    => \App\Models\ReferralVisit::with('user:id,name,email')->where('referrer_id', Auth::id())->latest('last_seen_at')->take(10)->get(),
+            'refTotales'   => [
+                'personas' => \App\Models\ReferralVisit::where('referrer_id', Auth::id())->count(),
+                'clientes' => \App\Models\User::where('role', 'user')->where('referred_by', Auth::id())->count(),
+            ],
             'previewAdmin' => $this->previewAdmin(),
         ]);
     }

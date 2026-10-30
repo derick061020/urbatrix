@@ -86,6 +86,23 @@
             <span class="flex-1 font-mono text-[13px] font-semibold text-brand-dark break-all" id="brkRefLink">{{ url('/r/'.$referral) }}</span>
             <button type="button" class="brk-btn brk-btn-primary" onclick="brkCopyRef()">{{ __('Copiar') }}</button>
         </div>
+        <div class="flex flex-wrap gap-4 mt-4 text-[12.5px] text-ink-600">
+            <span><b class="text-ink-950">{{ $refTotales['personas'] ?? 0 }}</b> {{ __('personas han entrado por tu enlace') }}</span>
+            <span><b class="text-ink-950">{{ $refTotales['clientes'] ?? 0 }}</b> {{ __('clientes registrados a tu nombre') }}</span>
+        </div>
+        @if(($referidos ?? collect())->isNotEmpty())
+            <div class="mt-3 divide-y divide-ink-100 border-t border-ink-100">
+                @foreach($referidos as $v)
+                    <div class="py-2.5 flex items-center justify-between gap-3 text-[12.5px]">
+                        <span class="min-w-0 truncate">
+                            @if($v->user)<b class="text-ink-900">{{ $v->user->name }}</b> <span class="text-ink-400">· {{ $v->user->email }}</span>
+                            @else<span class="text-ink-500">{{ __('Visitante sin cuenta todavía') }}</span>@endif
+                        </span>
+                        <span class="shrink-0 text-ink-400">{{ trans_choice(':n entrada|:n entradas', $v->visits, ['n' => $v->visits]) }} · {{ $v->last_seen_at?->diffForHumans() }}</span>
+                    </div>
+                @endforeach
+            </div>
+        @endif
     </div>
 </div>
 

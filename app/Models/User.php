@@ -93,6 +93,7 @@ class User extends Authenticatable
             'two_factor_recovery_codes' => 'encrypted:array',
             'two_factor_confirmed_at' => 'datetime',
             'crm_raw' => 'array',
+            'referred_at' => 'datetime',
             // Correos adicionales (sólo contacto; el principal sigue siendo `email`).
             'extra_emails' => 'array',
         ];
@@ -202,6 +203,27 @@ class User extends Authenticatable
     public function getIsAdminAttribute(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /** Vendedor por cuyo enlace (/r/{código}) llegó el cliente. Ver App\Support\Referral. */
+    public function referrer()
+    {
+        return $this->belongsTo(self::class, 'referred_by');
+    }
+
+    /** Código del enlace personal de un broker o vendedor; se crea la primera vez que se pide. */
+    public function referralCode(): string
+    {
+        if ($this->referral_code) return $this->referral_code;
+        $base = \Illuminate\Support\Str::slug($this->name ?: strtok((string) $this->email, '@')) ?: 'vendedor';
+        $base = \Illuminate\Support\Str::limit($base, 40, '');
+        $code = $base;
+        while (static::where('referral_code', $code)->where('id', '!=', $this->id)->exists()) {
+            $code = $base . '-' . \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(4));
+        }
+        $this->forceFill(['referral_code' => $code])->saveQuietly();
+
+        return $code;
     }
 
     /** Ficha de alta (sólo brokers que se registran solos; los que da de alta el admin no la tienen). */

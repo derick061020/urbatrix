@@ -98,6 +98,9 @@ class ReservationController extends Controller
             'user_id'    => $userId,
         ]);
 
+        // Cliente que vino por el enlace de un vendedor: su broker y agencia.
+        \App\Support\Referral::fillReservation($reservation);
+
         // Store reservation in session for the checkout page
         session(['reservation' => $reservation]);
 

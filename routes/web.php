@@ -64,6 +64,8 @@ Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update
 // difuminados y sin poder operar — cualquier interacción le abre el registro
 // (ver el bloque «modo invitado» en home.blade.php).
 Route::get('/', [HomeController::class, 'index']);
+// Enlace personal de cada broker / vendedor (App\Support\Referral).
+Route::get('/r/{code}', [\App\Http\Controllers\ReferralController::class, 'go'])->where('code', '[A-Za-z0-9\-]+')->name('referral.go');
 
 // Reservation routes
 // Salvavidas: tickets con captura desde el botón flotante (también el anónimo).
@@ -325,6 +327,7 @@ Route::prefix('admin')->middleware(['admin'])->group(function () {
     Route::get('/crm/aprobaciones', [AdminController::class, 'crmAprobaciones'])->name('admin.crm.aprobaciones');
     Route::get('/crm/tareas',       [AdminController::class, 'crmTareas'])->name('admin.crm.tareas');
     Route::get('/crm/tickets',           [\App\Http\Controllers\SupportTicketController::class, 'index'])->name('admin.crm.tickets');
+    Route::get('/crm/referidos',         [\App\Http\Controllers\ReferralController::class, 'admin'])->name('admin.crm.referidos');
     Route::post('/crm/tickets/{ticket}', [\App\Http\Controllers\SupportTicketController::class, 'update'])->name('admin.crm.tickets.update');
     Route::get('/crm/pagos/{id}', [AdminController::class, 'crmPagos'])->name('admin.crm.pagos');
 

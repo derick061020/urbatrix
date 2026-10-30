@@ -92,7 +92,9 @@
                             ['Registro', optional($user->created_at)->format('Y-m-d') ?? '—'],
                             ['Agente asignado', $agente],
                             ['Agencia', $agencia ?: '—'],
-                        ]
+                        ],
+                        // Por el enlace de un vendedor (/r/{código}).
+                        $user->referred_by ? [[__('Llegó por el enlace de'), ($user->referrer?->name ?? '—').' · '.optional($user->referred_at)->format('Y-m-d')]] : []
                     );
                 @endphp
                 @foreach($contactRows as [$l, $v])
