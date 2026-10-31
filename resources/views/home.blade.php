@@ -338,20 +338,7 @@
           </div>
 
           <!-- Thumbs -->
-          <div class="mt-thumbs" id="mtThumbs">
-            <button type="button" class="mt-thumb active" data-idx="0">
-              <img src="https://storage.googleapis.com/makai-savyo.firebasestorage.app/assets%2Fimages%2Funits%2FSYibpx5i469nMCLpZHP5%2FA_16_LA_MA_AXO_T1A_HR%2F1773673791087%2Ffull.webp" alt="">
-            </button>
-            <button type="button" class="mt-thumb" data-idx="1">
-              <img src="https://storage.googleapis.com/makai-savyo.firebasestorage.app/assets%2Fimages%2Funits%2FSYibpx5i469nMCLpZHP5%2FB_Makai_Cards_Unit_Layout_111-T1A%2F1773673791087%2Ffull.webp" alt="">
-            </button>
-            <button type="button" class="mt-thumb" data-idx="2">
-              <img src="https://storage.googleapis.com/makai-savyo.firebasestorage.app/assets%2Fimages%2Funits%2FSYibpx5i469nMCLpZHP5%2FC_Makai_Floorplans_First_Floor_111%2F1773673791087%2Ffull.webp" alt="">
-            </button>
-            <button type="button" class="mt-thumb" data-idx="3">
-              <img src="https://storage.googleapis.com/makai-savyo.firebasestorage.app/assets%2Fimages%2Funits%2FSYibpx5i469nMCLpZHP5%2FD_Makai_Floorplans_Second_Floor_111%2F1773673791087%2Ffull.webp" alt="">
-            </button>
-          </div>
+          <div class="mt-thumbs" id="mtThumbs" aria-label="{{ __('Imágenes de la unidad') }}"></div>
         </section>
       </div><!-- /.mt-body -->
     </div><!-- /.mt-shell -->
@@ -2881,15 +2868,25 @@
         const counter = document.getElementById('modalImgCounter');
         if (counter) counter.textContent = (currentModalImg + 1) + ' / ' + modalImages.length;
       }
-      // Sync thumbs (Figma modal-tipologia)
+      // Miniaturas: una por imagen (eran cuatro botones fijos y de las nueve
+      // amenidades sólo se veían cuatro; Miguel, 30 oct). Se regeneran sólo
+      // cuando cambia el juego de imágenes; al navegar sólo se mueve la activa.
       const thumbsWrap = document.getElementById('mtThumbs');
       if (thumbsWrap) {
-        const thumbs = thumbsWrap.querySelectorAll('.mt-thumb');
-        thumbs.forEach((t, i) => {
-          t.classList.toggle('active', i === currentModalImg);
-          const tImg = t.querySelector('img');
-          if (tImg && modalImages[i]) tImg.src = modalImages[i];
-          t.style.display = modalImages[i] ? '' : 'none';
+        const key = modalImages.join('\n');
+        if (thumbsWrap.dataset.key !== key) {
+          thumbsWrap.dataset.key = key;
+          thumbsWrap.innerHTML = modalImages.map((src, i) =>
+            '<button type="button" class="mt-thumb" data-idx="' + i + '" aria-label="' + (i + 1) + '">' +
+              '<img src="' + src + '" alt="" loading="lazy" decoding="async">' +
+            '</button>').join('');
+        }
+        thumbsWrap.querySelectorAll('.mt-thumb').forEach((t, i) => {
+          const on = i === currentModalImg;
+          t.classList.toggle('active', on);
+          if (on && thumbsWrap.scrollWidth > thumbsWrap.clientWidth) {
+            thumbsWrap.scrollTo({ left: thumbsWrap.scrollLeft + t.getBoundingClientRect().left - thumbsWrap.getBoundingClientRect().left - (thumbsWrap.clientWidth - t.offsetWidth) / 2, behavior: 'smooth' });
+          }
         });
       }
     }

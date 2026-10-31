@@ -668,7 +668,8 @@
 }
 .lx-progreso.is-corriendo{ animation: lx-progreso 6s linear forwards; }
 .mt-gallery.is-pausada .lx-progreso{ animation-play-state: paused; }
-.mt-thumbs{ background: var(--lx-paper) !important; gap: 6px !important; padding: 10px 14px !important; }
+.mt-thumbs{ background: var(--lx-paper) !important; gap: 6px !important; padding: 10px 14px !important; overflow-x: auto; flex-wrap: nowrap !important; scrollbar-width: thin; }
+.mt-thumb{ flex: 0 0 auto; }
 .mt-thumb{ border-radius: var(--lx-radius-xs) !important; opacity: .55; transition: opacity var(--lx-dur-s) var(--lx-ease-out) !important; border: 0 !important; box-shadow: none !important; }
 .mt-thumb:hover, .mt-thumb.active, .mt-thumb.is-active{ opacity: 1; }
 .mt-thumb.active, .mt-thumb.is-active{ box-shadow: inset 0 0 0 1px var(--lx-ink), 0 0 0 1px var(--lx-ink) !important; }
