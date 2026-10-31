@@ -389,6 +389,8 @@
 .fg-units-grid > .fg-card .fg-card-price .sqft{
   font-size: 12px !important; font-weight: 400 !important; color: var(--lx-body) !important;
 }
+/* Vistas · característica (la lista de precios), bajo habitaciones · planta. */
+.lx-card-rasgos{ margin-top: 2px; font-size: 12px; line-height: 1.45; letter-spacing: .02em; color: var(--lx-body); }
 .lx-reserva{ margin-top: 4px; font-size: 12px; letter-spacing: .02em; color: var(--lx-body); }
 
 /* Medidas con icono: cuatro columnas iguales separadas por filetes. */
@@ -564,6 +566,7 @@
 .lx-ficha-datos dt{ display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--lx-body); }
 .lx-ficha-datos dt svg{ width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: var(--lx-body); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 .lx-ficha-datos dd{ margin: 0; font-size: 13.5px; font-weight: 500; color: var(--lx-text); text-align: right; white-space: nowrap; font-variant-numeric: lining-nums; }
+.lx-ficha-datos dd small{ font-size: 11.5px; font-weight: 400; color: var(--lx-body); }
 
 /* El simulador de pagos de Urbatrix, dentro de la ficha y con su paleta. */
 .lx-ficha-plan{ margin-top: 14px; }
@@ -637,6 +640,12 @@
   opacity: 1; transition: opacity 1.1s var(--lx-ease);
 }
 .lx-velo.is-plan{ object-fit: contain; background: #fff; }
+/* Isométricos y planos de cada unidad (storage/units/planos, Miguel 30 oct):
+   enteros sobre blanco, en la galería, sus miniaturas y la tarjeta. El render
+   con el pin (D.webp) es una foto y sigue a sangre. */
+.mt-gallery-img[src*="/units/planos/"]:not([src$="/D.webp"]):not([src$="/D2.webp"]),
+.mt-thumb img[src*="/units/planos/"]:not([src$="/D.webp"]):not([src$="/D2.webp"]){ object-fit: contain !important; background: #fff; }
+.fg-units-grid > .fg-card .fg-card-img > img[src*="/units/planos/"]:not([src$="/D.webp"]){ object-fit: contain !important; background: #fff; padding: 4% 6%; box-sizing: border-box; }
 .lx-velo.is-fuera{ opacity: 0; }
 .lx-velo:not([src]), .lx-velo[src=""]{ display: none; }
 .mt-arrow, .mt-zoom-hint, .mt-counter{ z-index: 3 !important; }

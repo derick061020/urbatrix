@@ -49,6 +49,9 @@
     planta:   '<path d="M3 20h18M5 20V8l7-4 7 4v12M9 20v-5h6v5M9 11h.01M15 11h.01"/>',
     tipo:     '<path d="M4 5h16v14H4zM4 10h9M13 5v14M13 14h7"/>',
     rasgo:    '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4l-5.2 2.7 1-5.8L3.5 9.2l5.9-.9z"/>',
+    vista:    '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    etapa:    '<path d="M4 20V14h5v-4h5V6h6v14zM4 20h16"/>',
+    jardin:   '<path d="M12 21v-8M12 13c-4 0-6-2.5-6-6 3.5 0 6 2 6 6zM12 13c0-4 2.5-6 6-6 0 3.5-2 6-6 6zM6 21h12"/>',
   };
   const svg = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONO[n]}</svg>`;
 
@@ -208,8 +211,20 @@
     pending:   t('Pendiente', 'Pending'),
   };
   const UNIDAD = t('Residencia', 'Residence');
-  const PLANTA = { '1st': t('1.ª planta', '1st floor'), '2nd': t('2.ª planta', '2nd floor'), '3rd': t('3.ª planta', '3rd floor'), '4th': t('4.ª planta', '4th floor') };
+  const PLANTA = {
+    ground: t('Planta baja', 'Ground floor'),
+    '1st': t('1.ª planta', '1st floor'), '2nd': t('2.ª planta', '2nd floor'), '3rd': t('3.ª planta', '3rd floor'),
+    '4th': t('4.ª planta', '4th floor'), '5th': t('5.ª planta', '5th floor'), '6th': t('Penthouse · 6.ª planta', 'Penthouse · 6th floor'),
+  };
   const planta = p => PLANTA[p] || (p ? t(`Planta ${p}`, `${p} floor`) : '');
+  /* Vistas y característica (Miguel, 30 oct: «Vistas / Views y Característica
+     / Feature», las columnas de la lista de precios). La etiqueta de la vista
+     es la del filtro «Outlook» del sitio, que ya sale de Configuración. */
+  const vista = v => {
+    const i = v && $(`#outlookDropdown input[value="${CSS.escape(v)}"]`);
+    return i ? i.parentElement.textContent.trim() : (v || '').replace(/_/g, ' ');
+  };
+  const rasgo = f => (f && f.trim() !== '-' ? f.trim() : '');
   const habitaciones = n => (Number(n) === 1 ? t('1 habitación', '1 bedroom') : t(`${n} habitaciones`, `${n} bedrooms`));
 
   function valorStat(card, titulo) {
@@ -250,6 +265,8 @@
       }
       const sub = $('.fg-card-subtitle', card);
       if (sub && d.filterBedrooms) sub.textContent = [habitaciones(d.filterBedrooms), planta(d.filterFloor)].filter(Boolean).join(' · ');
+      const extra = [vista(d.filterOutlook), rasgo(d.filterFeature)].filter(Boolean).join(' · ');
+      if (sub && extra) sub.after(el('div', 'lx-card-rasgos', extra));
 
       // Reserva desde $5,000: la condición real del banner, bajo el precio.
       const banner = $('.fg-reserve-banner', card);
@@ -455,16 +472,22 @@
       ['hab', t('Habitaciones', 'Bedrooms'), u.bedrooms],
       ['banos', t('Baños', 'Bathrooms'), u.bathrooms && Number(u.bathrooms)],
       ['planta', t('Planta', 'Floor'), planta(u.floor)],
-      ['tipo', t('Plano', 'Layout'), u.layout],
-      ['rasgo', t('Tipo', 'Type'), u.custom_1],
+      ['tipo', t('Tipología', 'Layout'), u.layout],
+      ['vista', t('Vistas', 'Views'), u.outlook && vista(u.outlook)],
+      ['rasgo', t('Característica', 'Feature'), rasgo(u.custom_1)],
+      ['etapa', t('Etapa', 'Phase'), /^etapa\s*(\d+)/i.test(u.custom_2 || '') ? t(u.custom_2, u.custom_2.replace(/etapa/i, 'Phase')) : ''],
       ['interior', t('Interior', 'Interior'), m2(u.internal_area)],
       ['terraza', t('Terraza', 'Terrace'), m2(u.external_area)],
+      ['jardin', t('Jardín', 'Garden'), jardin(u.custom_3)],
       ['total', t('Total', 'Total'), m2(u.total_area)],
     ].filter(([, , v]) => v && v !== '0' && Number(v) !== 0),
   };
   // es-ES no agrupa los números de cuatro cifras («$6056 / m²»): mismo formato que el resto de la ficha.
   const num = (v, dec = 0) => Number(v).toLocaleString(ES ? 'es-DO' : 'en-US', { maximumFractionDigits: dec });
-  const m2 = v => (Number(v) > 0 ? `${num(v, 2)} m²` : null);
+  // Con los pies cuadrados al lado, como en la lista de precios.
+  const m2 = v => (Number(v) > 0 ? `${num(v, 2)} m² <small>· ${num(v * 10.7639)} ft²</small>` : null);
+  // custom_3 trae el jardín de la planta baja como «Rooftop/Jardín 8.61 m²».
+  const jardin = s => { const m = /jard[ií]n[^\d]*([\d.,]+)/i.exec(s || ''); return m ? m2(m[1].replace(',', '.')) : null; };
 
   function pintarFicha(u) {
     const modal = $('#moreInfoModal');
@@ -546,7 +569,7 @@
       const antes = ms[0].oldValue;
       if (!antes || antes === img.getAttribute('src') || reducido()) return;
       velo.src = antes;
-      velo.classList.toggle('is-plan', /\/planos\/|Floorplan|Layout/i.test(antes));
+      velo.classList.toggle('is-plan', /\/planos\/|Floorplan|Layout/i.test(antes) && !/\/D2?\.webp$/.test(antes));
       velo.classList.remove('is-fuera');
       void velo.offsetWidth;
       const fundir = () => velo.classList.add('is-fuera');

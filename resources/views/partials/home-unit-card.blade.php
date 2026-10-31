@@ -44,6 +44,7 @@
              data-filter-bedrooms="{{ $beds }}"
              data-filter-direction="{{ strtoupper($unit->direction ?? '') }}"
              data-filter-outlook="{{ $unit->outlook ?? '' }}"
+             data-filter-feature="{{ $unit->custom_1 ?? '' }}"
              data-filter-price="{{ (float) $unit->price }}"
              data-filter-area="{{ (float) ($unit->internal_area ?? 0) }}"
              data-filter-status="{{ $st }}"
