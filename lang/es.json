@@ -2937,5 +2937,9 @@
   "Llegó por el enlace de": "Llegó por el enlace de",
   "personas han entrado por tu enlace": "personas han entrado por tu enlace",
   "clientes registrados a tu nombre": "clientes registrados a tu nombre",
-  ":n entrada|:n entradas": ":n entrada|:n entradas"
+  ":n entrada|:n entradas": ":n entrada|:n entradas",
+  "¿Eres broker y aún no tienes cuenta?": "¿Eres broker y aún no tienes cuenta?",
+  "Regístrate como broker": "Regístrate como broker",
+  "Enlace de alta para brokers": "Enlace de alta para brokers",
+  "Mándaselo al broker que aún no tiene cuenta: se registra ya como broker y su enlace aparece aquí. Si alguno se registró como cliente, cámbiale el rol a Broker en Usuarios → Editar usuario.": "Mándaselo al broker que aún no tiene cuenta: se registra ya como broker y su enlace aparece aquí. Si alguno se registró como cliente, cámbiale el rol a Broker en Usuarios → Editar usuario."
 }

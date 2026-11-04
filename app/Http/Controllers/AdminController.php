@@ -4904,7 +4904,7 @@ class AdminController extends Controller
             'extra_emails.*' => ['nullable', 'email', 'max:160'],
             'phone'      => ['nullable', 'string', 'max:30'],
             'country'    => ['nullable', 'string', 'max:10'],
-            'role'       => ['nullable', 'in:user,admin'],
+            'role'       => ['nullable', 'in:user,broker,admin'],
             // Proyecto por el que el cliente está interesado.
             'project_id' => ['nullable', 'exists:projects,id'],
             'avatar'     => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
@@ -4954,6 +4954,12 @@ class AdminController extends Controller
         $user->phone      = $data['phone']   ?? $user->phone;
         $user->country    = $data['country'] ?? $user->country;
         if (!empty($data['role'])) {
+            // Pasar a broker desde aquí (quien se registró como cliente y era
+            // broker; Ernesto, 2 nov) lo deja aprobado, como los brokers que da
+            // de alta el admin: no se le manda a la ficha de alta.
+            if ($data['role'] === 'broker' && $user->role !== 'broker') {
+                $user->verification_status = 'approved';
+            }
             $user->role = $data['role'];
         }
 

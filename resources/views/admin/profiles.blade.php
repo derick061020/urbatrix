@@ -384,6 +384,7 @@
                     <label class="text-[12px] font-semibold text-ink-700">{{ __('Rol') }}</label>
                     <select name="role" id="eu-role" class="crm-input pl-3 mt-1">
                         <option value="user">{{ __('Usuario') }}</option>
+                        <option value="broker">{{ __('Broker') }}</option>
                         <option value="admin">{{ __('Admin') }}</option>
                     </select>
                 </div>

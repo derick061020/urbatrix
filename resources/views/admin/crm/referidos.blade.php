@@ -19,6 +19,17 @@
         </div>
     @endif
 
+    {{-- El broker nuevo tiene que registrarse como broker para tener enlace:
+         si entra por /login con Google queda como cliente (Ernesto, 2 nov). --}}
+    <div class="crm-card p-5">
+        <div class="text-[14px] font-semibold text-ink-900 mb-1">{{ __('Enlace de alta para brokers') }}</div>
+        <div class="text-[12.5px] text-ink-500">{{ __('Mándaselo al broker que aún no tiene cuenta: se registra ya como broker y su enlace aparece aquí. Si alguno se registró como cliente, cámbiale el rol a Broker en Usuarios → Editar usuario.') }}</div>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 mt-3">
+            <input readonly value="{{ route('register', ['perfil' => 'broker']) }}" class="crm-input pl-3 font-mono text-[12.5px] flex-1">
+            <button type="button" class="crm-btn crm-btn-primary" data-copy="{{ route('register', ['perfil' => 'broker']) }}"><i class="pi pi-copy"></i> {{ __('Copiar') }}</button>
+        </div>
+    </div>
+
     <div class="crm-card overflow-hidden">
         <div class="px-5 py-3 border-b border-ink-100 text-[14px] font-semibold text-ink-900">{{ __('Enlaces del equipo') }}</div>
         <div class="table-scroll">

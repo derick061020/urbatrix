@@ -3101,5 +3101,9 @@
   "Llegó por el enlace de": "Came through the link of",
   "personas han entrado por tu enlace": "people have come in through your link",
   "clientes registrados a tu nombre": "clients registered under your name",
-  ":n entrada|:n entradas": ":n visit|:n visits"
+  ":n entrada|:n entradas": ":n visit|:n visits",
+  "¿Eres broker y aún no tienes cuenta?": "Are you a broker without an account yet?",
+  "Regístrate como broker": "Sign up as a broker",
+  "Enlace de alta para brokers": "Broker sign-up link",
+  "Mándaselo al broker que aún no tiene cuenta: se registra ya como broker y su enlace aparece aquí. Si alguno se registró como cliente, cámbiale el rol a Broker en Usuarios → Editar usuario.": "Send it to brokers who don't have an account yet: they sign up as a broker and their link shows up here. If one signed up as a client, change their role to Broker in Users → Edit user."
 }

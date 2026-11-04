@@ -496,6 +496,13 @@
                     </div>
                     <button type="submit" class="auth-btn auth-btn-primary w-full mt-2">{{ __('Iniciar sesión') }}</button>
                 </form>
+
+                {{-- Entrar con Google desde aquí crea una cuenta de cliente; el
+                     broker que aún no tiene cuenta se registra por su alta. --}}
+                <p class="text-center text-[13px] text-ink-500 mt-6">
+                    {{ __('¿Eres broker y aún no tienes cuenta?') }}
+                    <a href="{{ route('register', ['perfil' => 'broker']) }}" class="auth-link text-[13px]">{{ __('Regístrate como broker') }}</a>
+                </p>
             </div>
         </div>
 
