@@ -85,6 +85,9 @@ class DocumentDataHelper
             'costos_legales'    => number_format($breakdown['costos_legales'], 2, '.', ','),
             'tiene_legales'     => $breakdown['costos_legales'] > 0,
             'total_al_firmar'   => number_format($breakdown['total_al_firmar'], 2, '.', ','),
+            'tiene_reserva'     => $breakdown['reserva_pagada'] > 0,
+            'reserva_pagada'    => number_format($breakdown['reserva_pagada'], 2, '.', ','),
+            'pendiente_al_firmar' => number_format($breakdown['pendiente_al_firmar'], 2, '.', ','),
 
             'pct_construccion'  => self::pct($breakdown['porcentaje_construccion']),
             'monto_construccion' => number_format($breakdown['pago_construccion'], 2, '.', ','),

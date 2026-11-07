@@ -128,8 +128,10 @@
                             [$estado, $color, $step] = $r->pipelineStage();
                             $stepName = $estado;
                             $total  = (float)($r->unit?->netPrice() ?? 0);
-                            $paidSum= $r->payments?->where('status', 'paid')->sum('amount') ?? 0;
-                            $pct    = $total > 0 ? round(($paidSum / $total) * 100) : 0;
+                            // Lo cobrado de verdad: abonos parciales incluidos (paid_amount).
+                            $paidSum= (float) ($r->payments?->sum(fn ($p) => (float) $p->paid_amount > 0 ? (float) $p->paid_amount : ($p->status === 'paid' ? (float) $p->amount : 0)) ?? 0);
+                            $pctRaw = $total > 0 ? $paidSum / $total * 100 : 0;
+                            $pct    = $pctRaw > 0 && $pctRaw < 1 ? round($pctRaw, 1) : round($pctRaw);
                             $bg = $avBg[$r->id % count($avBg)];
                         @endphp
                         <tr>
@@ -161,8 +163,14 @@
                             <td><span class="crm-pill bg-{{ $color }}-soft text-{{ $color }}">● {{ __($estado) }}</span></td>
                             <td><span class="text-[13px] text-ink-700">{{ $advisors[$r->user_id ?? 0] ?? __('Sin asignar') }}</span></td>
                             <td>
-                                <div class="text-[13px] font-bold text-ok-dark">${{ number_format($paidSum) }}</div>
-                                <div class="text-[11px] text-ink-500">{{ __(':pct% de :total', ['pct' => $pct, 'total' => '$'.number_format($total)]) }}</div>
+                                {{-- Sin nada cobrado no es un 0 % del plan: aún no entró la reserva. --}}
+                                @if($paidSum <= 0)
+                                    <span class="crm-pill bg-warn-soft text-warn">{{ __('Reserva sin pagar') }}</span>
+                                    @if($total > 0)<div class="text-[11px] text-ink-500 mt-0.5">{{ __('Total :total', ['total' => '$'.number_format($total)]) }}</div>@endif
+                                @else
+                                    <div class="text-[13px] font-bold text-ok-dark">${{ number_format($paidSum) }}</div>
+                                    <div class="text-[11px] text-ink-500">{{ $total > 0 ? __(':pct% de :total', ['pct' => $pct, 'total' => '$'.number_format($total)]) : __('Sin unidad asignada') }}</div>
+                                @endif
                             </td>
                             <td><span class="text-[12px] text-ink-500">{{ $r->updated_at?->diffForHumans() }}</span></td>
                             <td class="text-right whitespace-nowrap">

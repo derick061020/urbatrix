@@ -101,8 +101,28 @@ class PaymentPlanHelper
             'porcentaje_construccion' => $constructionPercentage,
             'porcentaje_entrega' => $deliveryPercentage,
             'total_sin_legales' => $totalPrice,
-            'total_con_legales' => $totalPrice + $legalCosts
+            'total_con_legales' => $totalPrice + $legalCosts,
+            // La reserva y el inicial son un solo pago (Miguel, 5 nov): lo que
+            // ya entró como reserva se descuenta de lo que se paga a la firma.
+            'reserva_pagada' => $reservaPagada = self::reservaPagada($reservation),
+            'pendiente_al_firmar' => max(0, $pagoInicialConLegales - $reservaPagada),
         ];
+    }
+
+    /**
+     * Lo pagado como reserva/seña: el pago `reservation` (alta desde el CRM) o
+     * el `initial` «Reserva (seña)» que deja Stripe.
+     */
+    public static function reservaPagada($reservation): float
+    {
+        if (! $reservation instanceof \App\Models\Reservation || ! $reservation->exists) {
+            return 0.0;
+        }
+
+        return (float) $reservation->payments
+            ->filter(fn ($p) => $p->payment_type === 'reservation'
+                || ($p->payment_type === 'initial' && str_starts_with((string) $p->label, 'Reserva')))
+            ->sum(fn ($p) => (float) $p->paid_amount > 0 ? (float) $p->paid_amount : ($p->status === 'paid' ? (float) $p->amount : 0));
     }
     
     /**

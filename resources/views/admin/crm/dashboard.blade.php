@@ -133,6 +133,11 @@
         @endforeach
     </div>
 
+    {{-- Downpayments del mes, a golpe de vista bajo los KPI (Miguel, 5 nov). --}}
+    @isset($downpayments)
+        @include('admin.crm._partials.downpayments_card', ['dp' => $downpayments])
+    @endisset
+
     {{-- Layout 2 columnas: bandeja + proyectos (principal) | riesgo + vencimientos + actividad (lateral) --}}
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
 

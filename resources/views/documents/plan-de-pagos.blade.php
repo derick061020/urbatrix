@@ -237,6 +237,18 @@ body {
           <td colspan="3">{{ __('Total a pagar a la firma') }}</td>
           <td>US$ <span class="f">{{ $total_al_firmar }}</span></td>
         </tr>
+        @if(! empty($tiene_reserva))
+          <tr>
+            <td></td>
+            <td><span class="f">{{ __('Reserva ya pagada') }}</span></td>
+            <td>{{ __('Se descuenta del pago inicial') }}</td>
+            <td>− US$ <span class="f">{{ $reserva_pagada }}</span></td>
+          </tr>
+          <tr class="total-row">
+            <td colspan="3">{{ __('Pendiente a la firma') }}</td>
+            <td>US$ <span class="f">{{ $pendiente_al_firmar }}</span></td>
+          </tr>
+        @endif
       </tbody>
     </table>
 

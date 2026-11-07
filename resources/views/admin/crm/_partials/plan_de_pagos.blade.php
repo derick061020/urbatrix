@@ -20,8 +20,11 @@
     $isAccepted   = $r->budget_status === 'approved'
         || in_array($r->status, ['contract_signed', 'signed'])
         || $planDocSigned;
-    // The form is locked once the client accepted — admin can no longer edit.
+    // The form is locked once the client accepted — admin can no longer edit…
     $isLocked     = $isAccepted;
+    // …salvo los administradores con permiso (Usuarios → Editar usuario), que
+    // pueden reabrirlo y rehacer el calendario (reunión del 5 nov).
+    $canReopen    = $isLocked && auth()->user()?->canEditPaymentPlan();
     // Distinguish a real pending observation from a stale acceptance entry.
     $lastObs      = ! empty($observations) ? end($observations) : null;
     $awaitingAdmin = $lastObs && ($lastObs['from'] ?? '') === 'client' && ($lastObs['kind'] ?? null) !== 'accept';
@@ -137,17 +140,21 @@
                     <div class="font-semibold">{{ __('Plan de pagos firmado por el cliente') }}</div>
                     <div class="opacity-80">{{ __('El presupuesto quedó cerrado. La pestaña "Plan de Pagos" ya está habilitada.') }}</div>
                 </div>
+                @if($canReopen)
+                    <button type="button" class="crm-btn crm-btn-ghost ml-auto" onclick="document.getElementById('plan-reabrir-{{ $r->id }}').classList.toggle('hidden')"><i class="pi pi-pencil"></i> {{ __('Modificar plan') }}</button>
+                @endif
             </div>
         </div>
-    @else
-    <form method="POST" action="{{ route('admin.crm.budget.save', $r->id) }}" class="p-5 space-y-4 m-0"
+    @endif
+    @if(! $isLocked || $canReopen)
+    <form method="POST" action="{{ route('admin.crm.budget.save', $r->id) }}" @if($canReopen) id="plan-reabrir-{{ $r->id }}" @endif class="p-5 space-y-4 m-0 {{ $canReopen ? 'hidden border-t border-ink-100' : '' }}"
           oninput="planSummary(this, {{ (float) $r->unit_price }}, '{{ $r->id }}')">
         @csrf
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
                 <label class="text-[12px] font-semibold text-ink-700">{{ __('Plan base') }}</label>
-                <select name="payment_method" onchange="planAutofill(this)" class="crm-input pl-3 mt-1" {{ $isLocked ? 'disabled' : '' }}>
+                <select name="payment_method" onchange="planAutofill(this)" class="crm-input pl-3 mt-1" >
                     @foreach(['A' => 'Plan A — 30/40/30', 'B' => 'Plan B — 40/30/30 + cuotas', 'C' => 'Plan C — 50/20/30 + cuotas', 'custom' => 'Personalizado'] as $val => $label)
                         <option value="{{ $val }}" {{ ($r->payment_method ?? 'A') === $val ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
@@ -156,45 +163,45 @@
             <div>
                 <label class="text-[12px] font-semibold text-ink-700">% Inicial</label>
                 <div class="relative mt-1">
-                    <input type="number" step="0.01" min="0" max="100" name="payment_initial_percentage" value="{{ $initial }}" {{ $isLocked ? 'disabled' : '' }} class="crm-input pl-3 pr-7">
+                    <input type="number" step="0.01" min="0" max="100" name="payment_initial_percentage" value="{{ $initial }}"  class="crm-input pl-3 pr-7">
                     <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-400">%</span>
                 </div>
             </div>
             <div>
                 <label class="text-[12px] font-semibold text-ink-700">{{ __('% Construcción') }}</label>
                 <div class="relative mt-1">
-                    <input type="number" step="0.01" min="0" max="100" name="payment_construction_percentage" value="{{ $construction }}" {{ $isLocked ? 'disabled' : '' }} class="crm-input pl-3 pr-7">
+                    <input type="number" step="0.01" min="0" max="100" name="payment_construction_percentage" value="{{ $construction }}"  class="crm-input pl-3 pr-7">
                     <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-400">%</span>
                 </div>
             </div>
             <div>
                 <label class="text-[12px] font-semibold text-ink-700">% Entrega</label>
                 <div class="relative mt-1">
-                    <input type="number" step="0.01" min="0" max="100" name="payment_delivery_percentage" value="{{ $delivery }}" {{ $isLocked ? 'disabled' : '' }} class="crm-input pl-3 pr-7">
+                    <input type="number" step="0.01" min="0" max="100" name="payment_delivery_percentage" value="{{ $delivery }}"  class="crm-input pl-3 pr-7">
                     <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-400">%</span>
                 </div>
             </div>
             <div>
                 <label class="text-[12px] font-semibold text-ink-700">{{ __('Cuotas (construcción)') }}</label>
-                <input type="number" min="0" max="120" name="payment_installments" value="{{ $installments }}" {{ $isLocked ? 'disabled' : '' }} class="crm-input pl-3 mt-1">
+                <input type="number" min="0" max="120" name="payment_installments" value="{{ $installments }}"  class="crm-input pl-3 mt-1">
             </div>
             <div>
                 <label class="text-[12px] font-semibold text-ink-700">{{ __('Fecha de inicio') }}</label>
-                <input type="date" name="payment_start_date" value="{{ optional($r->payment_start_date)->format('Y-m-d') }}" {{ $isLocked ? 'disabled' : '' }} class="crm-input pl-3 mt-1">
+                <input type="date" name="payment_start_date" value="{{ optional($r->payment_start_date)->format('Y-m-d') }}"  class="crm-input pl-3 mt-1">
                 <span class="text-[10px] text-ink-400">{{ __('Puede ser anterior a hoy. Define el arranque de las cuotas.') }}</span>
             </div>
             <div>
                 <label class="text-[12px] font-semibold text-ink-700">{{ __('Costos legales') }}</label>
                 <div class="relative mt-1">
                     <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-ink-500">$</span>
-                    <input type="number" step="0.01" min="0" name="legal_costs" value="{{ $legal }}" {{ $isLocked ? 'disabled' : '' }} class="crm-input pl-7">
+                    <input type="number" step="0.01" min="0" name="legal_costs" value="{{ $legal }}"  class="crm-input pl-7">
                 </div>
             </div>
         </div>
 
         <div>
             <label class="text-[12px] font-semibold text-ink-700">{{ __('Notas (visible al cliente)') }}</label>
-            <textarea name="budget_notes" rows="2" {{ $isLocked ? 'disabled' : '' }} class="crm-input pl-3 pt-2 mt-1 h-auto resize-none" placeholder="{{ __('Detalles, vencimientos, condiciones especiales…') }}">{{ $r->budget_notes }}</textarea>
+            <textarea name="budget_notes" rows="2"  class="crm-input pl-3 pt-2 mt-1 h-auto resize-none" placeholder="{{ __('Detalles, vencimientos, condiciones especiales…') }}">{{ $r->budget_notes }}</textarea>
         </div>
 
         @if(! empty($observations) && ! $isLocked)
@@ -204,6 +211,7 @@
             </div>
         @endif
 
+        @unless($canReopen)
         {{-- Saltar confirmación del cliente: el archivo firmado es un campo más de
              este mismo formulario. Al subirlo se guarda la configuración actual
              (porcentajes, cuotas, etc.) junto con el documento aprobado. --}}
@@ -223,7 +231,14 @@
                 <input type="file" name="signed_file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" class="hidden">
             </div>
         </div>
+        @endunless
 
+        @if($canReopen)
+        <div class="flex flex-wrap items-center gap-2 justify-end pt-2 border-t border-ink-100">
+            <span class="text-[11px] text-ink-500 mr-auto">{{ __('Se rehace el calendario: se conservan los pagos ya hechos y se descuentan de las cuotas nuevas.') }}</span>
+            <button type="submit" name="action" value="apply" class="crm-btn crm-btn-primary" onclick="return confirm({{ Js::from(__('¿Guardar los cambios y rehacer el calendario de pagos de este plan aceptado?')) }});"><i class="pi pi-check"></i> {{ __('Guardar y rehacer calendario') }}</button>
+        </div>
+        @else
         <div class="flex flex-wrap items-center gap-2 justify-end pt-2 border-t border-ink-100">
             <button type="submit" name="action" value="save" class="crm-btn crm-btn-ghost"><i class="pi pi-save"></i> {{ __('Guardar borrador') }}</button>
             <button type="submit" name="action" value="send" class="crm-btn crm-btn-primary"><i class="pi pi-send"></i> {{ $isSent ? 'Reenviar al cliente' : 'Enviar al cliente' }}</button>
@@ -235,6 +250,7 @@
                 </form>
             @endif
         </div>
+        @endif
     </form>
     @endif
 </div>

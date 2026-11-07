@@ -96,6 +96,7 @@ class User extends Authenticatable
             'referred_at' => 'datetime',
             // Correos adicionales (sólo contacto; el principal sigue siendo `email`).
             'extra_emails' => 'array',
+            'can_edit_payment_plan' => 'boolean',
         ];
     }
 
@@ -203,6 +204,12 @@ class User extends Authenticatable
     public function getIsAdminAttribute(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /** Puede modificar un plan de pagos ya aceptado o firmado (y dar ese permiso). */
+    public function canEditPaymentPlan(): bool
+    {
+        return $this->role === 'admin' && (bool) $this->can_edit_payment_plan;
     }
 
     /** Vendedor por cuyo enlace (/r/{código}) llegó el cliente. Ver App\Support\Referral. */

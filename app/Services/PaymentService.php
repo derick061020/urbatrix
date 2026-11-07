@@ -16,10 +16,11 @@ class PaymentService
      */
     public static function generatePayments(Reservation $reservation)
     {
-        // Delete existing payments for this reservation, but PRESERVE already-paid
-        // ones (notably the reservation deposit / seña recorded at reservation time).
-        // Wiping a paid payment would lose its receipt and skew the paid progress.
-        $reservation->payments()->where('status', '!=', 'paid')->delete();
+        // Se conservan los pagos con dinero o comprobante (la reserva/seña, cuotas
+        // pagadas, abonos parciales y comprobantes en revisión) y se rehace el
+        // resto. Borrar uno de ésos perdería su recibo y el progreso pagado.
+        $kept = $reservation->payments()->get()->filter(fn (Payment $p) => self::mustKeep($p));
+        $reservation->payments()->whereNotIn('id', $kept->pluck('id'))->delete();
         
         // Get payment breakdown
         $breakdown = PaymentPlanHelper::calculatePaymentBreakdown($reservation);
@@ -102,6 +103,10 @@ class PaymentService
             ];
         }
         
+        // La reserva y el inicial son un solo pago (Miguel, 5 nov): lo ya
+        // conservado se descuenta del calendario nuevo, empezando por el inicial.
+        $payments = self::discountKept($payments, (float) $kept->sum('amount'));
+
         // Create all payments. approval_status stays null until the client
         // submits a receipt — otherwise every installment would show "en revisión".
         foreach ($payments as $paymentData) {
@@ -112,6 +117,56 @@ class PaymentService
         return $reservation->payments()->count();
     }
     
+    /**
+     * Pagos que sobreviven a rehacer el calendario: pagados, con abono o con
+     * un comprobante subido.
+     */
+    public static function mustKeep(Payment $p): bool
+    {
+        return $p->status === 'paid'
+            || (float) $p->paid_amount > 0
+            || ! empty($p->receipt_path)
+            || $p->approval_status === 'pending';
+    }
+
+    /**
+     * Resta $credit de los pagos nuevos en orden (inicial, legales, cuotas,
+     * construcción, entrega). Los que quedan en 0 se quitan; el que se reduce
+     * lo dice en la etiqueta. Así el calendario suma siempre el precio más
+     * los legales, contando lo que ya se pagó (empezando por la reserva).
+     */
+    public static function discountKept(array $payments, float $credit): array
+    {
+        $credit = round($credit, 2);
+        if ($credit <= 0) {
+            return $payments;
+        }
+
+        $out = [];
+        foreach ($payments as $p) {
+            $amount = round((float) $p['amount'], 2);
+            if ($credit > 0) {
+                $take = min($credit, $amount);
+                $credit = round($credit - $take, 2);
+                $amount = round($amount - $take, 2);
+                if ($amount <= 0) {
+                    continue;
+                }
+                if ($take > 0) {
+                    // Dentro del paréntesis final, que es lo que enseña display_label.
+                    $nota = __('ya pagado').' $'.number_format($take, 2);
+                    $p['label'] = preg_match('/\)\s*$/u', $p['label'])
+                        ? preg_replace('/\)\s*$/u', ' − '.$nota.')', $p['label'])
+                        : $p['label'].' ('.$nota.')';
+                }
+            }
+            $p['amount'] = $amount;
+            $out[] = $p;
+        }
+
+        return $out;
+    }
+
     /**
      * Check if reservation can have payments (contract signed)
      */

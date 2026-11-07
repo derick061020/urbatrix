@@ -299,6 +299,7 @@
                                             data-phone="{{ $u->phone }}"
                                             data-country="{{ $u->country }}"
                                             data-role="{{ $u->role }}"
+                                            data-plan="{{ $u->can_edit_payment_plan ? '1' : '' }}"
                                             data-project="{{ $u->project_id }}"
                                             class="inline-flex items-center gap-1 text-[12px] text-ink-600 font-semibold hover:text-brand">
                                         <i class="pi pi-pencil text-[11px]"></i> Editar
@@ -390,6 +391,15 @@
                 </div>
             </div>
 
+            {{-- Sólo quien ya lo tiene puede dar el permiso; sirve para admins. --}}
+            @if(auth()->user()?->canEditPaymentPlan())
+                <label class="flex items-start gap-2 text-[12px] text-ink-700 cursor-pointer">
+                    <input type="hidden" name="can_edit_payment_plan" value="0">
+                    <input type="checkbox" name="can_edit_payment_plan" id="eu-plan" value="1" class="w-4 h-4 mt-0.5 accent-brand">
+                    <span><b>{{ __('Puede modificar planes de pago aceptados') }}</b><span class="block text-ink-500">{{ __('Sólo administradores. Podrá cambiar porcentajes, cuotas y fechas de un plan ya aceptado o firmado.') }}</span></span>
+                </label>
+            @endif
+
             {{-- Origen de la operación (vive en la reserva, no en el usuario):
                  si se escribió mal al darlo de alta, se corrige aquí. --}}
             <div id="eu-origen" class="border-t border-ink-100 pt-4">
@@ -446,6 +456,8 @@
         document.getElementById('eu-phone').value   = d.phone || '';
         document.getElementById('eu-country').value = d.country || '';
         document.getElementById('eu-role').value    = d.role || 'user';
+        const euPlan = document.getElementById('eu-plan');
+        if (euPlan) euPlan.checked = d.plan === '1';
         document.getElementById('eu-project').value = d.project || '';
         euSetExtraEmails(d.extra);
         // Sin reserva no hay dónde guardar broker y agencia.

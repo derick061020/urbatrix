@@ -1598,9 +1598,12 @@ class AdminController extends Controller
             ->sortByDesc('count')->values();
         $maxCarga = max(1, (int) ($cargaAsesores->max('count') ?? 1));
 
+        // Downpayments del mes: sólo para el equipo, no para los brokers.
+        $downpayments = $isBroker ? null : \App\Support\Downpayments::resumen(now());
+
         return view('admin.crm.dashboard', compact(
             'stats', 'proyectos', 'expedientesRecientes', 'aprobacionesUrgentes', 'tareasHoy',
-            'bandeja', 'bandejaTotal', 'riesgo', 'vencimientos', 'sinAsesor', 'cargaAsesores', 'maxCarga'
+            'bandeja', 'bandejaTotal', 'riesgo', 'vencimientos', 'sinAsesor', 'cargaAsesores', 'maxCarga', 'downpayments'
         ));
     }
 
@@ -2037,8 +2040,14 @@ class AdminController extends Controller
             'legal_costs' => 'required|numeric|min:0',
             'budget_notes' => 'nullable|string|max:2000',
             'admin_reply' => 'nullable|string|max:2000',
-            'action' => 'required|string|in:save,send',
+            'action' => 'required|string|in:save,send,apply',
         ]);
+
+        // «apply»: modificar un plan ya aceptado o firmado. Sólo administradores
+        // con el permiso (Usuarios → Editar usuario).
+        if ($validated['action'] === 'apply' && ! Auth::user()?->canEditPaymentPlan()) {
+            abort(403, __('No tienes permiso para modificar planes de pago aceptados.'));
+        }
 
         try {
             PaymentPlanHelper::validatePercentages(
@@ -2054,6 +2063,33 @@ class AdminController extends Controller
             return back()->withErrors([
                 'payment_installments' => __('No puede haber cuotas si el porcentaje de construcción es 0%.'),
             ])->withInput();
+        }
+
+        if ($validated['action'] === 'apply') {
+            $antes = sprintf('%s%% / %s%% / %s%%, %d cuotas', (float) $reservation->payment_initial_percentage, (float) $reservation->payment_construction_percentage, (float) $reservation->payment_delivery_percentage, (int) $reservation->payment_installments);
+            $observations = $reservation->budget_observations ?? [];
+            $observations[] = [
+                'from'    => 'admin',
+                'kind'    => 'edit',
+                'author'  => Auth::user()?->name ?? 'Asesor',
+                'message' => __('Plan modificado tras la aceptación (antes: :antes).', ['antes' => $antes]),
+                'at'      => now()->toIso8601String(),
+            ];
+            $reservation->update([
+                'payment_method' => $validated['payment_method'],
+                'payment_initial_percentage' => $validated['payment_initial_percentage'],
+                'payment_construction_percentage' => $validated['payment_construction_percentage'],
+                'payment_delivery_percentage' => $validated['payment_delivery_percentage'],
+                'payment_installments' => $validated['payment_installments'],
+                'payment_start_date' => $validated['payment_start_date'] ?? $reservation->payment_start_date,
+                'legal_costs' => $validated['legal_costs'],
+                'budget_notes' => $validated['budget_notes'] ?? $reservation->budget_notes,
+                'budget_observations' => $observations,
+                'budget_configured_by' => Auth::id(),
+            ]);
+            $n = \App\Services\PaymentService::generatePayments($reservation->fresh());
+
+            return back()->with('success', __('Plan de pagos modificado. Calendario rehecho (:n pagos, conservando los ya hechos).', ['n' => $n]));
         }
 
         $isSending = $validated['action'] === 'send';
@@ -4961,6 +4997,11 @@ class AdminController extends Controller
                 $user->verification_status = 'approved';
             }
             $user->role = $data['role'];
+        }
+
+        // Permiso de modificar planes aceptados: sólo lo da quien ya lo tiene.
+        if ($request->has('can_edit_payment_plan') && Auth::user()?->canEditPaymentPlan()) {
+            $user->can_edit_payment_plan = $request->boolean('can_edit_payment_plan') && $user->role === 'admin';
         }
 
         // Proyecto de interés. Se usa array_key_exists y no ?? para que dejarlo

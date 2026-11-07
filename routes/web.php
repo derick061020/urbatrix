@@ -327,6 +327,7 @@ Route::prefix('admin')->middleware(['admin'])->group(function () {
     Route::get('/crm/aprobaciones', [AdminController::class, 'crmAprobaciones'])->name('admin.crm.aprobaciones');
     Route::get('/crm/tareas',       [AdminController::class, 'crmTareas'])->name('admin.crm.tareas');
     Route::get('/crm/tickets',           [\App\Http\Controllers\SupportTicketController::class, 'index'])->name('admin.crm.tickets');
+    Route::get('/crm/downpayments',      [\App\Http\Controllers\DownpaymentController::class, 'index'])->name('admin.crm.downpayments');
     Route::get('/crm/referidos',         [\App\Http\Controllers\ReferralController::class, 'admin'])->name('admin.crm.referidos');
     Route::post('/crm/tickets/{ticket}', [\App\Http\Controllers\SupportTicketController::class, 'update'])->name('admin.crm.tickets.update');
     Route::get('/crm/pagos/{id}', [AdminController::class, 'crmPagos'])->name('admin.crm.pagos');

@@ -30,7 +30,44 @@
                     ->orWhere('last_name', 'like', $like);
             });
         })
-        ->orderBy('custom_id')->orderBy('id');
+        ;
+
+    // Filtro por cada columna (fila de filtros bajo la cabecera) y orden por
+    // columna; por defecto Etapa 1 y luego Etapa 2, por número de unidad
+    // (reunión del 5 nov).
+    $f = array_map(fn ($v) => is_string($v) ? trim($v) : $v, (array) request('f', []));
+    $num = fn ($k) => isset($f[$k]) && is_numeric($f[$k]) ? (float) $f[$k] : null;
+    $unitsQuery
+        ->when($f['unidad'] ?? '', fn ($q, $v) => $q->where(fn ($s) => $s->where('name', 'like', "%$v%")->orWhere('custom_id', 'like', "%$v%")))
+        ->when($f['etapa'] ?? '', fn ($q, $v) => $q->where('custom_2', $v))
+        ->when($f['tipo'] ?? '', fn ($q, $v) => $q->where('layout', $v))
+        ->when($f['planta'] ?? '', fn ($q, $v) => $q->where('floor', $v))
+        ->when($f['hab'] ?? '', fn ($q, $v) => $q->where('bedrooms', $v))
+        ->when($num('int_min') !== null, fn ($q) => $q->where('internal_area', '>=', $num('int_min')))
+        ->when($num('ter_min') !== null, fn ($q) => $q->where('external_area', '>=', $num('ter_min')))
+        ->when($num('precio_min') !== null, fn ($q) => $q->where('price', '>=', $num('precio_min')))
+        ->when($num('precio_max') !== null, fn ($q) => $q->where('price', '<=', $num('precio_max')))
+        ->when($f['estado'] ?? '', fn ($q, $v) => $q->whereIn('status', [strtoupper($v), strtolower($v)]))
+        ->when($f['cliente'] ?? '', fn ($q, $v) => $q->whereRaw("CONCAT_WS(' ', first_name, last_name) LIKE ?", ["%$v%"]))
+        ->when(($f['publico'] ?? '') !== '', fn ($q) => $q->where('public', $f['publico'] === '1'));
+
+    $sortCols = [
+        'etapa'  => 'custom_2', 'tipo' => 'layout', 'planta' => 'floor', 'hab' => 'bedrooms',
+        'int' => 'internal_area', 'ter' => 'external_area', 'precio' => 'price', 'estado' => 'status',
+        'cliente' => 'first_name', 'publico' => 'public',
+    ];
+    $sort = request('sort', 'etapa');
+    $dir  = request('dir') === 'desc' ? 'desc' : 'asc';
+    if ($sort === 'unidad') {
+        $unitsQuery->orderByRaw('CAST(name AS UNSIGNED) '.$dir)->orderBy('name', $dir);
+    } else {
+        $sort = array_key_exists($sort, $sortCols) ? $sort : 'etapa';
+        $unitsQuery->orderBy($sortCols[$sort], $dir)->orderByRaw('CAST(name AS UNSIGNED)');
+    }
+    $unitsQuery->orderBy('id');
+    $sortLink = fn ($col) => request()->fullUrlWithQuery(['sort' => $col, 'dir' => ($sort === $col && $dir === 'asc') ? 'desc' : 'asc', 'page' => null]);
+    $sortIcon = fn ($col) => $sort === $col ? ($dir === 'asc' ? '▲' : '▼') : '';
+    $opc = fn ($col) => \App\Models\Unit::whereNotNull($col)->where($col, '!=', '')->distinct()->orderBy($col)->pluck($col);
 
     $units = $unitsQuery->paginate(50)->withQueryString();
     $countAvailable = \App\Models\Unit::whereIn('status', ['AVAILABLE','available'])->count();
@@ -111,23 +148,44 @@
             </form>
         </div>
 
+        <form id="units-f" method="GET" class="hidden">
+            @foreach(['status' => $activeStatus ?: null, 'q' => $search ?: null, 'sort' => request('sort'), 'dir' => request('dir')] as $k => $v)
+                @if($v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+            @endforeach
+        </form>
         <div class="overflow-x-auto">
             <table class="w-full crm-table">
                 <thead class="bg-ink-50">
                     <tr>
                         <th class="w-6"><input type="checkbox" class="w-4 h-4 accent-brand" id="units-select-all" title="{{ __('Seleccionar todo') }}"></th>
-                        <th>{{ __('Unidad') }}</th>
-                        <th>{{ __('Tipo') }}</th>
-                        <th>{{ __('Planta') }}</th>
-                        <th>{{ __('Hab./Baños') }}</th>
-                        <th>{{ __('Int. m²') }}</th>
-                        <th>{{ __('Terraza m²') }}</th>
-                        <th>{{ __('Precio') }}</th>
+                        @foreach(['unidad' => 'Unidad', 'etapa' => 'Etapa', 'tipo' => 'Tipo', 'planta' => 'Planta', 'hab' => 'Hab./Baños', 'int' => 'Int. m²', 'ter' => 'Terraza m²', 'precio' => 'Precio'] as $col => $lbl)
+                            <th><a href="{{ $sortLink($col) }}" class="hover:text-brand whitespace-nowrap">{{ __($lbl) }} <span class="text-[9px]">{{ $sortIcon($col) }}</span></a></th>
+                        @endforeach
                         <th>{{ __('Vistas') }}</th>
-                        <th>{{ __('Estado') }}</th>
-                        <th>{{ __('Cliente') }}</th>
-                        <th>{{ __('Público') }}</th>
+                        @foreach(['estado' => 'Estado', 'cliente' => 'Cliente', 'publico' => 'Público'] as $col => $lbl)
+                            <th><a href="{{ $sortLink($col) }}" class="hover:text-brand whitespace-nowrap">{{ __($lbl) }} <span class="text-[9px]">{{ $sortIcon($col) }}</span></a></th>
+                        @endforeach
                         <th></th>
+                    </tr>
+                    {{-- Un filtro por columna; se aplican al cambiar. --}}
+                    <tr class="units-filtros">
+                        <th></th>
+                        <th><input form="units-f" name="f[unidad]" value="{{ $f['unidad'] ?? '' }}" placeholder="{{ __('Nº') }}" class="crm-input !h-8 !text-[12px] pl-2 w-16"></th>
+                        <th><select form="units-f" name="f[etapa]" class="crm-input !h-8 !text-[12px] pl-2"><option value="">{{ __('Todas') }}</option>@foreach($opc('custom_2') as $o)<option @selected(($f['etapa'] ?? '') === $o)>{{ $o }}</option>@endforeach</select></th>
+                        <th><select form="units-f" name="f[tipo]" class="crm-input !h-8 !text-[12px] pl-2"><option value="">{{ __('Todos') }}</option>@foreach($opc('layout') as $o)<option @selected(($f['tipo'] ?? '') === $o)>{{ $o }}</option>@endforeach</select></th>
+                        <th><select form="units-f" name="f[planta]" class="crm-input !h-8 !text-[12px] pl-2"><option value="">{{ __('Todas') }}</option>@foreach($opc('floor') as $o)<option value="{{ $o }}" @selected(($f['planta'] ?? '') === $o)>{{ \App\Support\UnitOptions::floorShort($o) }}</option>@endforeach</select></th>
+                        <th><select form="units-f" name="f[hab]" class="crm-input !h-8 !text-[12px] pl-2"><option value="">{{ __('Todas') }}</option>@foreach($opc('bedrooms') as $o)<option @selected((string) ($f['hab'] ?? '') === (string) $o)>{{ $o }}</option>@endforeach</select></th>
+                        <th><input form="units-f" type="number" step="any" name="f[int_min]" value="{{ $f['int_min'] ?? '' }}" placeholder="{{ __('mín.') }}" class="crm-input !h-8 !text-[12px] pl-2 w-20"></th>
+                        <th><input form="units-f" type="number" step="any" name="f[ter_min]" value="{{ $f['ter_min'] ?? '' }}" placeholder="{{ __('mín.') }}" class="crm-input !h-8 !text-[12px] pl-2 w-20"></th>
+                        <th class="whitespace-nowrap">
+                            <input form="units-f" type="number" name="f[precio_min]" value="{{ $f['precio_min'] ?? '' }}" placeholder="{{ __('desde') }}" class="crm-input !h-8 !text-[12px] pl-2 w-24">
+                            <input form="units-f" type="number" name="f[precio_max]" value="{{ $f['precio_max'] ?? '' }}" placeholder="{{ __('hasta') }}" class="crm-input !h-8 !text-[12px] pl-2 w-24 mt-1">
+                        </th>
+                        <th></th>
+                        <th><select form="units-f" name="f[estado]" class="crm-input !h-8 !text-[12px] pl-2"><option value="">{{ __('Todos') }}</option>@foreach(['available' => 'Disponible', 'reserved' => 'Reservada', 'held' => 'Bloqueada', 'sold' => 'Vendida'] as $k => $o)<option value="{{ $k }}" @selected(($f['estado'] ?? '') === $k)>{{ __($o) }}</option>@endforeach</select></th>
+                        <th><input form="units-f" name="f[cliente]" value="{{ $f['cliente'] ?? '' }}" placeholder="{{ __('Nombre') }}" class="crm-input !h-8 !text-[12px] pl-2 w-28"></th>
+                        <th><select form="units-f" name="f[publico]" class="crm-input !h-8 !text-[12px] pl-2"><option value="">{{ __('Todos') }}</option><option value="1" @selected(($f['publico'] ?? '') === '1')>{{ __('Sí') }}</option><option value="0" @selected(($f['publico'] ?? '') === '0')>{{ __('No') }}</option></select></th>
+                        <th class="text-right">@if(array_filter($f, fn ($v) => $v !== '' && $v !== null))<a href="{{ request()->fullUrlWithQuery(['f' => null, 'page' => null]) }}" class="text-[11px] text-ink-500 underline">{{ __('Limpiar') }}</a>@endif</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -136,6 +194,7 @@
                             'AVAILABLE' => ['DISPONIBLE','ok'], 'available' => ['DISPONIBLE','ok'],
                             'RESERVED'  => ['RESERVADA','warn'],  'reserved'  => ['RESERVADA','warn'],
                             'SOLD'      => ['VENDIDA','err'],     'sold'      => ['VENDIDA','err'],
+                            'HELD'      => ['BLOQUEADA','ink-500'], 'held'    => ['BLOQUEADA','ink-500'],
                         ];
                     @endphp
                     @forelse($units as $u)
@@ -143,6 +202,7 @@
                         <tr>
                             <td><input type="checkbox" class="w-4 h-4 accent-brand unit-select" value="{{ $u->id }}"></td>
                             <td class="text-[13px] font-semibold text-ink-900">{{ $u->custom_id ?? $u->name }}</td>
+                            <td class="text-[12px] text-ink-700 whitespace-nowrap">{{ $u->custom_2 ?: '—' }}</td>
                             <td class="text-[12px] text-ink-700">{{ $u->layout ?? $u->type ?? '—' }}</td>
                             <td class="text-[12px] text-ink-700">{{ filled($u->floor) ? \App\Support\UnitOptions::floorShort($u->floor) : '—' }}</td>
                             <td class="text-[12px] text-ink-700">{{ $u->bedrooms ?? '—' }}B · {{ $u->bathrooms ?? '—' }}Ba</td>
@@ -194,7 +254,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="13" class="text-center text-[12px] text-ink-500 py-8">{{ __('No hay unidades creadas.') }}</td></tr>
+                        <tr><td colspan="14" class="text-center text-[12px] text-ink-500 py-8">{{ array_filter($f) ? __('Ninguna unidad coincide con los filtros.') : __('No hay unidades creadas.') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -550,6 +610,15 @@
 </dialog>
 
 @push('scripts')
+<script>
+// Filtros por columna: los desplegables se aplican al elegir; los campos, al
+// salir de ellos o con Enter (son del formulario oculto #units-f).
+document.querySelectorAll('.units-filtros select').forEach(el => el.addEventListener('change', () => document.getElementById('units-f').submit()));
+document.querySelectorAll('.units-filtros input').forEach(el => {
+    el.addEventListener('change', () => document.getElementById('units-f').submit());
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('units-f').submit(); } });
+});
+</script>
 {{-- Borrado de unidades: confirmación individual + acción en lote --}}
 <script>
 (function () {

@@ -379,6 +379,11 @@
             <a href="{{ route('admin.transactions-report') }}" class="crm-nav-link {{ ($activeRoute ?? '') === 'transactions-report' ? 'active' : '' }}">
                 <i class="pi pi-credit-card"></i> {{ __('Transacciones') }}
             </a>
+            @unless($isBroker)
+                <a href="{{ route('admin.crm.downpayments') }}" class="crm-nav-link {{ ($activeRoute ?? '') === 'crm.downpayments' ? 'active' : '' }}">
+                    <i class="pi pi-dollar"></i> {{ __('Downpayments') }}
+                </a>
+            @endunless
 
             @unless($isBroker)
                 <div class="crm-nav-section">{{ __('Proyectos') }}</div>

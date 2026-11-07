@@ -109,6 +109,19 @@
                             <td class="px-4 py-3.5 text-right text-[13px] font-bold text-ink-950">${{ number_format($breakdown['total_al_firmar'], 0) }}</td>
                         </tr>
                         @endif
+                        {{-- La reserva ya pagada se descuenta del inicial: es el mismo pago. --}}
+                        @if(($breakdown['reserva_pagada'] ?? 0) > 0)
+                        <tr>
+                            <td class="px-4 py-3.5 text-[13px] text-ink-700">{{ __('Reserva ya pagada') }} <span class="text-[11px] text-ink-500">({{ __('se descuenta del pago inicial') }})</span></td>
+                            <td class="px-4 py-3.5 text-center text-[13px] text-ink-500">—</td>
+                            <td class="px-4 py-3.5 text-right text-[13px] font-semibold text-ok-dark">−${{ number_format($breakdown['reserva_pagada'], 0) }}</td>
+                        </tr>
+                        <tr class="bg-ink-50">
+                            <td class="px-4 py-3.5 text-[13px] font-semibold text-ink-900">{{ __('Pendiente a la firma') }}</td>
+                            <td class="px-4 py-3.5 text-center text-[13px] text-ink-500">—</td>
+                            <td class="px-4 py-3.5 text-right text-[13px] font-bold text-ink-950">${{ number_format($breakdown['pendiente_al_firmar'], 0) }}</td>
+                        </tr>
+                        @endif
                         @if($breakdown['pago_construccion'] > 0)
                         <tr>
                             <td class="px-4 py-3.5 text-[13px] text-ink-700">

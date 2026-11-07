@@ -77,8 +77,13 @@
                 </div>
                 <div class="pl-6 border-l border-ink-100">
                     <div class="text-[10px] uppercase font-semibold text-ink-400 tracking-wide">{{ __('A pagar al firmar') }}</div>
-                    <div class="text-[18px] font-bold text-ink-950">${{ number_format($breakdown['total_al_firmar'] ?? 0) }}</div>
-                    <div class="text-[10px] text-ink-500">{{ __('Inicial + costos legales') }}</div>
+                    @if(($breakdown['reserva_pagada'] ?? 0) > 0)
+                        <div class="text-[18px] font-bold text-ink-950">${{ number_format($breakdown['pendiente_al_firmar']) }}</div>
+                        <div class="text-[10px] text-ink-500">{{ __('Inicial + costos legales − reserva pagada (:monto)', ['monto' => '$'.number_format($breakdown['reserva_pagada'])]) }}</div>
+                    @else
+                        <div class="text-[18px] font-bold text-ink-950">${{ number_format($breakdown['total_al_firmar'] ?? 0) }}</div>
+                        <div class="text-[10px] text-ink-500">{{ __('Inicial + costos legales') }}</div>
+                    @endif
                 </div>
             </div>
             @if(! empty($r->budget_notes))
