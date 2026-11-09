@@ -1829,7 +1829,11 @@
       </div><!-- /pill -->
     </nav>
 
-    @php $homeSlider = \App\Models\Setting::get('home_slider', []) ?: []; @endphp
+    @php
+        // makai2 (company.hero_clasico_hosts): sólo el hero, sin el carrusel de imágenes.
+        $homeSlider = in_array(request()->getHost(), config('company.hero_clasico_hosts', []), true)
+            ? [] : (\App\Models\Setting::get('home_slider', []) ?: []);
+    @endphp
     {{-- Carrusel horizontal: el hero es la celda #0 y las imágenes del admin son
          las celdas siguientes. El "track" se desplaza lateralmente con translateX
          para pasar de una slide a la otra. --}}

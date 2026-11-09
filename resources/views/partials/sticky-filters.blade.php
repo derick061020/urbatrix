@@ -221,13 +221,24 @@
     sentinel.setAttribute('aria-hidden', 'true');
     sentinel.style.cssText = 'height:1px;margin:0;padding:0;';
     bar.parentNode.insertBefore(sentinel, head || bar);
+    // Pegada = el centinela ha salido por ARRIBA. Si aún está por debajo de la
+    // pantalla (hero alto, ventana baja: makai2) tampoco «intersecta», y la
+    // cabecera se ponía el fondo de crema estando arriba del todo.
+    var visible = true;
+    function aplicar() {
+      // sin intersectar, o está por encima o por debajo: la mitad de la pantalla los separa
+      document.body.classList.toggle('is-filters-stuck', !visible && sentinel.getBoundingClientRect().top < innerHeight / 2);
+    }
+    // Un salto de golpe de abajo a arriba (o al revés) no cruza la pantalla y el
+    // observador no avisa: el scroll vuelve a mirar de qué lado quedó.
+    var pend = false;
+    addEventListener('scroll', function () {
+      if (pend) return; pend = true;
+      requestAnimationFrame(function () { pend = false; aplicar(); });
+    }, { passive: true });
     new IntersectionObserver(function (entries) {
-      // Pegada = el centinela ha salido por ARRIBA. Si aún está por debajo de la
-      // pantalla (hero alto, ventana baja: makai2) tampoco «intersecta», y la
-      // cabecera se ponía el fondo de crema estando arriba del todo.
-      var e = entries[0];
-      var arriba = e.rootBounds ? e.boundingClientRect.top < e.rootBounds.top : e.boundingClientRect.top < 0;
-      document.body.classList.toggle('is-filters-stuck', !e.isIntersecting && arriba);
+      visible = entries[0].isIntersecting;
+      aplicar();
     }, { rootMargin: '-' + (Math.round(topBarHeight() / zoomAcumulado()) + 1) + 'px 0px 0px 0px', threshold: 0 })
       .observe(sentinel);
   }
