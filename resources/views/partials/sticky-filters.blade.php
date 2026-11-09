@@ -222,7 +222,12 @@
     sentinel.style.cssText = 'height:1px;margin:0;padding:0;';
     bar.parentNode.insertBefore(sentinel, head || bar);
     new IntersectionObserver(function (entries) {
-      document.body.classList.toggle('is-filters-stuck', !entries[0].isIntersecting);
+      // Pegada = el centinela ha salido por ARRIBA. Si aún está por debajo de la
+      // pantalla (hero alto, ventana baja: makai2) tampoco «intersecta», y la
+      // cabecera se ponía el fondo de crema estando arriba del todo.
+      var e = entries[0];
+      var arriba = e.rootBounds ? e.boundingClientRect.top < e.rootBounds.top : e.boundingClientRect.top < 0;
+      document.body.classList.toggle('is-filters-stuck', !e.isIntersecting && arriba);
     }, { rootMargin: '-' + (Math.round(topBarHeight() / zoomAcumulado()) + 1) + 'px 0px 0px 0px', threshold: 0 })
       .observe(sentinel);
   }
