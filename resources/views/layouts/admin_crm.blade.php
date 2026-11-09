@@ -433,6 +433,9 @@
                 <a href="{{ route('admin.crm.tickets') }}" class="crm-nav-link {{ ($activeRoute ?? '') === 'crm.tickets' ? 'active' : '' }}">
                     <i class="pi pi-ticket"></i> {{ __('Tickets') }} @if($ticketsCount > 0)<span class="badge-count">{{ $ticketsCount }}</span>@endif
                 </a>
+                <a href="{{ route('admin.crm.formacion') }}" class="crm-nav-link {{ ($activeRoute ?? '') === 'crm.formacion' ? 'active' : '' }}">
+                    <i class="pi pi-verified"></i> {{ __('Formación') }}
+                </a>
                 <a href="{{ route('admin.crm.referidos') }}" class="crm-nav-link {{ ($activeRoute ?? '') === 'crm.referidos' ? 'active' : '' }}">
                     <i class="pi pi-link"></i> {{ __('Enlaces de referido') }}
                 </a>

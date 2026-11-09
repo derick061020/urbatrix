@@ -99,6 +99,12 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+    // Primeros pasos (broker / desarrolladora) y visita guiada del cliente — Miguel, 8 nov
+    Route::post('/onboarding/step',       [\App\Http\Controllers\OnboardingController::class, 'step'])->name('onboarding.step');
+    Route::post('/onboarding/visibility', [\App\Http\Controllers\OnboardingController::class, 'visibility'])->name('onboarding.visibility');
+    Route::post('/onboarding/tour',       [\App\Http\Controllers\OnboardingController::class, 'tour'])->name('onboarding.tour');
+    Route::get('/onboarding/certificado', [\App\Http\Controllers\OnboardingController::class, 'certificado'])->name('onboarding.certificado');
+
     // Centro de soporte del comprador (vista estática · enlazada desde el menú del home)
     Route::view('/support', 'support')->name('support');
 
@@ -327,6 +333,7 @@ Route::prefix('admin')->middleware(['admin'])->group(function () {
     Route::get('/crm/aprobaciones', [AdminController::class, 'crmAprobaciones'])->name('admin.crm.aprobaciones');
     Route::get('/crm/tareas',       [AdminController::class, 'crmTareas'])->name('admin.crm.tareas');
     Route::get('/crm/tickets',           [\App\Http\Controllers\SupportTicketController::class, 'index'])->name('admin.crm.tickets');
+    Route::get('/crm/formacion',         [\App\Http\Controllers\OnboardingController::class, 'admin'])->name('admin.crm.formacion');
     Route::get('/crm/downpayments',      [\App\Http\Controllers\DownpaymentController::class, 'index'])->name('admin.crm.downpayments');
     Route::get('/crm/referidos',         [\App\Http\Controllers\ReferralController::class, 'admin'])->name('admin.crm.referidos');
     Route::post('/crm/tickets/{ticket}', [\App\Http\Controllers\SupportTicketController::class, 'update'])->name('admin.crm.tickets.update');

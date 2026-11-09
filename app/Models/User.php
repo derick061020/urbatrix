@@ -96,6 +96,8 @@ class User extends Authenticatable
             'referred_at' => 'datetime',
             // Correos adicionales (sólo contacto; el principal sigue siendo `email`).
             'extra_emails' => 'array',
+            // Primeros pasos / visita guiada (App\Support\Onboarding).
+            'onboarding' => 'array',
             'can_edit_payment_plan' => 'boolean',
         ];
     }

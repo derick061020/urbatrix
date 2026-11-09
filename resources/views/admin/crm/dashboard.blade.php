@@ -110,8 +110,10 @@
     </div>
     @endif
 
+    @include('partials.onboarding-card')
+
     {{-- KPI cards (cada número = suma de su desglose) --}}
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="kpis">
         @php
             $kpis = [
                 ['n' => $expedientesActivos, 'label' => __('Expedientes activos'),   'sub' => __(':a incompletos · :b sin asesor', ['a' => $expedientesIncompletos, 'b' => $sinAsesorCount]), 'dot' => '#1fc16b', 'href' => route('admin.crm.expedientes')],

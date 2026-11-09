@@ -11,8 +11,10 @@
         <p class="text-[12px] text-ink-500 mt-0.5">{{ __('Tu actividad, tus comisiones y tu progreso.') }}</p>
     </div>
 
+    @include('partials.onboarding-card')
+
     {{-- KPIs --}}
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4" id="kpis">
         @php $cards = [
             [__('Comisión cobrada · mes'), '$'.number_format($kpis['collected_month'], 0), '#1fc16b', __('liberada al pagar tus clientes')],
             [__('Comisión acumulada'),     '$'.number_format($kpis['accumulated'], 0),     '#5c7c68', __('histórico')],

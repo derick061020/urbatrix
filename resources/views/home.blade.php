@@ -5277,6 +5277,7 @@
 {{-- Con sesión, las acciones reales vuelven a su sitio (ver el partial). --}}
 @include('partials.lujo-acciones')
 
+@include('partials.client-tour')
 </body>
 
 </html>
