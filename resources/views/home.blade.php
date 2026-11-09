@@ -5270,6 +5270,11 @@
      Va la última a propósito: tiene que ganar a los <style> en línea de esta
      misma vista. --}}
 <link rel="stylesheet" href="{{ asset('lujo/lujo.css') }}?v={{ @filemtime(public_path('lujo/lujo.css')) }}">
+{{-- En los dominios de company.hero_clasico_hosts (makai2) la capa no pone su hero:
+     se ve el clásico, con su entrada (el edificio desde abajo, MAKAI desde arriba). --}}
+@if(in_array(request()->getHost(), config('company.hero_clasico_hosts', []), true))
+<script>window.LX_HERO_CLASICO = true;</script>
+@endif
 <script src="{{ asset('lujo/lujo.js') }}?v={{ @filemtime(public_path('lujo/lujo.js')) }}" defer></script>
 {{-- Lo que la capa no resuelve de tamaños (ficha en tablet, 320 px). --}}
 <link rel="stylesheet" href="{{ asset('css/ajustes-responsive.css') }}?v={{ @filemtime(public_path('css/ajustes-responsive.css')) }}">

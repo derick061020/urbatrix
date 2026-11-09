@@ -673,7 +673,9 @@
     interceptarAcceso();
     escapeSeguro();
     envolverFicha();
-    hero();
+    // makai2.urbatrix.com: se queda el hero clásico (cielo, MAKAI gigante y el edificio
+    // que sube) con el resto de la capa igual. Lo marca home.blade.php por dominio.
+    if (!window.LX_HERO_CLASICO) hero();
     hoja();
     refrescar();
     hueco();

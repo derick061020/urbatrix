@@ -13,6 +13,8 @@ return [
 
     // Color de marca para piezas que se inyectan fuera de los layouts (salvavidas).
     'accent'       => env('COMPANY_ACCENT', '#5c7c68'),
+    // Dominios que enseñan el hero clásico de Makai en vez del de la capa de lujo.
+    'hero_clasico_hosts' => array_values(array_filter(array_map('trim', explode(',', env('COMPANY_HERO_CLASICO_HOSTS', 'makai2.urbatrix.com,www.makai2.urbatrix.com'))))),
     'salvavidas'   => (bool) env('COMPANY_SALVAVIDAS', true),
     'brand'        => env('COMPANY_BRAND', 'MAKAI'),
     'project'      => env('COMPANY_PROJECT', 'Makai Residences'),
