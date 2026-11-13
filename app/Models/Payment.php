@@ -127,6 +127,20 @@ class Payment extends Model
      * estructurados (`payment_type` / `installment_number`) reconstruimos el
      * texto traducido; si no, caemos al `label` guardado.
      */
+    /** Al cambiar un pago, la unidad pasa a reservada o vendida según lo pagado. */
+    protected static function booted(): void
+    {
+        $sync = function (Payment $p) {
+            try {
+                \App\Support\EstadoUnidad::sincronizar($p->reservation?->unit);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        };
+        static::saved($sync);
+        static::deleted($sync);
+    }
+
     public function getDisplayLabelAttribute(): string
     {
         $stored = trim((string) $this->label);
