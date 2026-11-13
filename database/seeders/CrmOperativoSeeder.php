@@ -14,28 +14,8 @@ class CrmOperativoSeeder extends Seeder
 {
     public function run(): void
     {
-        // Ensure additional projects exist. Only Makai is "active" in the UI —
-        // Naviva and LIV are kept as upcoming (En preparación) to match Figma
-        // (Figma 644:40555). Colors + icons are sampled from the Figma render.
+        // Sin proyectos extra: el único es el de este sitio.
         $projects = [
-            [
-                'name'      => 'Naviva Residences',
-                'type'      => 'Horizontal',
-                'stage'     => 'En preparación',
-                'progress'  => 0,
-                'color'     => '#b2a908',
-                'location'  => 'Cap Cana · Punta Cana',
-                'icon_path' => '/images/projects/naviva-icon.png',
-            ],
-            [
-                'name'      => 'LIV at Cap Cana',
-                'type'      => 'Vertical',
-                'stage'     => 'En preparación',
-                'progress'  => 0,
-                'color'     => '#077f82',
-                'location'  => 'Cap Cana · Punta Cana',
-                'icon_path' => '/images/projects/liv-icon.png',
-            ],
         ];
         foreach ($projects as $p) {
             Project::firstOrCreate(['name' => $p['name']], $p);

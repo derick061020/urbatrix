@@ -551,25 +551,17 @@
     }
     /* Active project: visible + entrance animation */
     .fg-hero[data-active="makai"]  .fg-hero-text[data-project="makai"],
-    .fg-hero[data-active="naviva"] .fg-hero-text[data-project="naviva"],
-    .fg-hero[data-active="liv"]    .fg-hero-text[data-project="liv"],
     .fg-hero-text.is-exiting {
       display: block !important;
     }
     .fg-hero[data-active="makai"]  .fg-hero-building[data-project="makai"],
-    .fg-hero[data-active="naviva"] .fg-hero-building[data-project="naviva"],
-    .fg-hero[data-active="liv"]    .fg-hero-building[data-project="liv"],
     .fg-hero-building.is-exiting {
       display: block !important;
     }
-    .fg-hero[data-active="makai"]  .fg-hero-text[data-project="makai"]:not(.is-exiting),
-    .fg-hero[data-active="naviva"] .fg-hero-text[data-project="naviva"]:not(.is-exiting),
-    .fg-hero[data-active="liv"]    .fg-hero-text[data-project="liv"]:not(.is-exiting) {
+    .fg-hero[data-active="makai"]  .fg-hero-text[data-project="makai"]:not(.is-exiting) {
       animation: hero-text-enter 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both !important;
     }
-    .fg-hero[data-active="makai"]  .fg-hero-building[data-project="makai"]:not(.is-exiting),
-    .fg-hero[data-active="naviva"] .fg-hero-building[data-project="naviva"]:not(.is-exiting),
-    .fg-hero[data-active="liv"]    .fg-hero-building[data-project="liv"]:not(.is-exiting) {
+    .fg-hero[data-active="makai"]  .fg-hero-building[data-project="makai"]:not(.is-exiting) {
       animation: hero-building-enter 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both !important;
     }
     /* Exit: prev active sliding down */
@@ -1138,28 +1130,7 @@
       overflow: hidden;
     }
 
-    /* Empty-state — projects without units (Naviva, Liv) */
     .fg-project-empty { display: none; }
-    body[data-active-project="naviva"] .fg-project-empty,
-    body[data-active-project="liv"] .fg-project-empty {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 64px 24px;
-      min-height: 60vh;
-    }
-    body[data-active-project="naviva"] #main-unit-reserve-list .fg-toggle-bar,
-    body[data-active-project="naviva"] #main-unit-reserve-list .fg-filter-bar,
-    body[data-active-project="naviva"] #main-unit-reserve-list .fg-units-grid,
-    body[data-active-project="naviva"] #main-unit-reserve-list .fg-list-wrap,
-    body[data-active-project="naviva"] #main-unit-reserve-list .fg-plan-wrap,
-    body[data-active-project="liv"]    #main-unit-reserve-list .fg-toggle-bar,
-    body[data-active-project="liv"]    #main-unit-reserve-list .fg-filter-bar,
-    body[data-active-project="liv"]    #main-unit-reserve-list .fg-units-grid,
-    body[data-active-project="liv"]    #main-unit-reserve-list .fg-list-wrap,
-    body[data-active-project="liv"]    #main-unit-reserve-list .fg-plan-wrap {
-      display: none !important;
-    }
     .fg-project-empty-card {
       max-width: 520px;
       width: 100%;

@@ -92,15 +92,13 @@
 @section('content')
 @php
     // A project is "active" when it has real units in the system. Projects
-    // seeded without units (Naviva, LIV) stay collapsed as "En preparación"
+    // seeded without units stay collapsed as "En preparación"
     // — matches Figma 644:40555.
     $activos = $proyectos->filter(fn($p) => ($p->units_count ?? 0) > 0)->count();
 
     // Fallback assets when no icon_path is stored in DB (matched by slug prefix)
     $iconFallback = [
         'makai'  => '/images/projects/makai.png',
-        'naviva' => '/images/projects/naviva.png',
-        'liv'    => '/images/projects/liv.png',
     ];
 
     $resolveIcon = function($p) use ($iconFallback) {

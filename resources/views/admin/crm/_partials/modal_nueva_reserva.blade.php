@@ -118,7 +118,7 @@
                 //
                 // NO se usan users.broker / users.agency: esas columnas vienen
                 // de la importación del CRM anterior y están mal mapeadas —
-                // `broker` guarda el proyecto (Makai, Naviva, LIV), `agency`
+                // `broker` guarda el proyecto, `agency`
                 // guarda nacionalidades (Canadian, USA) y `project`, ciudades—,
                 // así que sugerirlas aquí sólo confundiría.
                 $nrBrokers = \App\Models\User::where('role', 'broker')->orderBy('name')->pluck('name')

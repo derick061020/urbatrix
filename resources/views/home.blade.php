@@ -1855,8 +1855,6 @@
             </picture>
 
             <span class="fg-hero-text" data-project="makai"  aria-hidden="true">MAKAI</span>
-            <span class="fg-hero-text" data-project="naviva" aria-hidden="true">NAVIVA</span>
-            <span class="fg-hero-text" data-project="liv"    aria-hidden="true">LIV</span>
 
             {{-- MAKAI sólo necesita 2560px en pantallas 2x; el resto baja 1600px --}}
             <picture>
@@ -1865,16 +1863,6 @@
                       sizes="100vw">
               <img class="fg-hero-building" data-project="makai" src="/images/hero/MAKAI.png"
                    width="2560" height="1134" fetchpriority="high" alt="{{ __('Makai Residences') }}">
-            </picture>
-            <picture>
-              <source type="image/webp" srcset="/images/hero/NAVIVA.webp">
-              <img class="fg-hero-building" data-project="naviva" src="/images/hero/NAVIVA.png"
-                   width="1366" height="460" alt="{{ __('Naviva Residences') }}">
-            </picture>
-            <picture>
-              <source type="image/webp" srcset="/images/hero/LIV.webp">
-              <img class="fg-hero-building" data-project="liv" src="/images/hero/LIV.png"
-                   width="1366" height="460" alt="{{ __('Liv Residences') }}">
             </picture>
           </div>
         </div>
@@ -1911,19 +1899,7 @@
     <!-- Main Content -->
     <div id="main-unit-reserve-list" style="min-height:100vh;background:#f2f5f8;">
 
-      <!-- Empty state for projects without units (Naviva / Liv) -->
-      <div class="fg-project-empty" aria-hidden="true">
-        <div class="fg-project-empty-card">
-          <div class="fg-project-empty-icon" aria-hidden="true">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
-            </svg>
-          </div>
-          <h2 class="fg-project-empty-title">{{ __('Estamos trabajando en ello') }}</h2>
-          <p class="fg-project-empty-text">{{ __('Las unidades de') }} <span data-empty-project-name>{{ __('este proyecto') }}</span> {{ __('aún no están disponibles. Estamos preparando todo para que muy pronto puedas explorarlas aquí.') }}</p>
-          <button type="button" class="fg-project-empty-cta" onclick="toggleProjects()">{{ __('Ver otros proyectos') }}</button>
-        </div>
-      </div>
+
 
       <!-- Grid/List/Planta Toggle -->
       <div class="fg-toggle-bar">
@@ -3568,8 +3544,6 @@
 
     const PROJECT_BRAND_RGB = {
       makai:  [92, 124, 104],
-      naviva: [197, 191, 86],
-      liv:    [85, 127, 128],
     };
 
     function setBrandFor(project) {
