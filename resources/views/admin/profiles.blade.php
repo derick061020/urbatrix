@@ -73,7 +73,7 @@
         <div class="text-[14px] font-semibold text-ink-700">{{ $totalUsers }} usuarios registrados · {{ $conUnidad }} con unidad</div>
         <div class="flex items-center gap-2">
             <button type="button" onclick="document.getElementById('modal-exportar-usuarios').showModal()" class="crm-btn crm-btn-ghost"><i class="pi pi-upload"></i> {{ __('Exportar') }}</button>
-            <button type="button" onclick="document.getElementById('modal-nueva-reserva').showModal()" class="crm-btn crm-btn-primary"><i class="pi pi-plus"></i> {{ __('Nuevo usuario') }}</button>
+            <button type="button" onclick="document.getElementById('modal-nueva-reserva').showModal()" class="crm-btn crm-btn-primary"><i class="pi pi-plus"></i> {{ __('Registrar cliente') }}</button>
         </div>
     </div>
 
