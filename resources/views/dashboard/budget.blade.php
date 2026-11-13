@@ -88,10 +88,21 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-ink-100">
+                        {{-- La reserva es parte del % inicial pactado: reserva 1,23 % + inicial 23,77 % = 25 %. --}}
+                        @php $conReserva = ($breakdown['reserva_pagada'] ?? 0) > 0; $pctF = fn ($n) => \App\Helpers\PaymentPlanHelper::pct($n); @endphp
+                        @if($conReserva)
                         <tr>
-                            <td class="px-4 py-3.5 text-[13px] text-ink-700">{{ __('Pago Inicial') }}</td>
-                            <td class="px-4 py-3.5 text-center text-[13px] text-ink-700">{{ $breakdown['porcentaje_inicial'] }}%</td>
-                            <td class="px-4 py-3.5 text-right text-[13px] font-semibold text-ink-950">${{ number_format($breakdown['pago_inicial_sin_legales'], 0) }}</td>
+                            <td class="px-4 py-3.5 text-[13px] text-ink-700">{{ __('Reserva') }} <span class="text-[11px] text-ok-dark">({{ __('ya pagada') }})</span></td>
+                            <td class="px-4 py-3.5 text-center text-[13px] text-ink-700">{{ $pctF($breakdown['porcentaje_reserva']) }}%</td>
+                            <td class="px-4 py-3.5 text-right text-[13px] font-semibold text-ok-dark">${{ number_format($breakdown['reserva_pagada'], 0) }}</td>
+                        </tr>
+                        @endif
+                        <tr>
+                            <td class="px-4 py-3.5 text-[13px] text-ink-700">{{ __('Pago Inicial') }}
+                                @if($conReserva)<span class="text-[11px] text-ink-500"> ({{ __(':pct en total con la reserva', ['pct' => $pctF($breakdown['porcentaje_inicial']).'%']) }})</span>@endif
+                            </td>
+                            <td class="px-4 py-3.5 text-center text-[13px] text-ink-700">{{ $pctF($conReserva ? $breakdown['porcentaje_inicial_neto'] : $breakdown['porcentaje_inicial']) }}%</td>
+                            <td class="px-4 py-3.5 text-right text-[13px] font-semibold text-ink-950">${{ number_format($conReserva ? $breakdown['pago_inicial_neto'] : $breakdown['pago_inicial_sin_legales'], 0) }}</td>
                         </tr>
                         {{-- Concepto aparte: no forma parte del precio de la unidad. --}}
                         @if($breakdown['costos_legales'] > 0)
@@ -106,20 +117,7 @@
                         <tr class="bg-ink-50">
                             <td class="px-4 py-3.5 text-[13px] font-semibold text-ink-900">{{ __('Total a pagar al firmar') }}</td>
                             <td class="px-4 py-3.5 text-center text-[13px] text-ink-500">—</td>
-                            <td class="px-4 py-3.5 text-right text-[13px] font-bold text-ink-950">${{ number_format($breakdown['total_al_firmar'], 0) }}</td>
-                        </tr>
-                        @endif
-                        {{-- La reserva ya pagada se descuenta del inicial: es el mismo pago. --}}
-                        @if(($breakdown['reserva_pagada'] ?? 0) > 0)
-                        <tr>
-                            <td class="px-4 py-3.5 text-[13px] text-ink-700">{{ __('Reserva ya pagada') }} <span class="text-[11px] text-ink-500">({{ __('se descuenta del pago inicial') }})</span></td>
-                            <td class="px-4 py-3.5 text-center text-[13px] text-ink-500">—</td>
-                            <td class="px-4 py-3.5 text-right text-[13px] font-semibold text-ok-dark">−${{ number_format($breakdown['reserva_pagada'], 0) }}</td>
-                        </tr>
-                        <tr class="bg-ink-50">
-                            <td class="px-4 py-3.5 text-[13px] font-semibold text-ink-900">{{ __('Pendiente a la firma') }}</td>
-                            <td class="px-4 py-3.5 text-center text-[13px] text-ink-500">—</td>
-                            <td class="px-4 py-3.5 text-right text-[13px] font-bold text-ink-950">${{ number_format($breakdown['pendiente_al_firmar'], 0) }}</td>
+                            <td class="px-4 py-3.5 text-right text-[13px] font-bold text-ink-950">${{ number_format($conReserva ? $breakdown['pendiente_al_firmar'] : $breakdown['total_al_firmar'], 0) }}</td>
                         </tr>
                         @endif
                         @if($breakdown['pago_construccion'] > 0)
@@ -127,7 +125,7 @@
                             <td class="px-4 py-3.5 text-[13px] text-ink-700">
                                 Construcción
                                 @if($breakdown['cantidad_cuotas'] > 0)
-                                    <span class="text-[11px] text-ink-500"> ({{ $breakdown['cantidad_cuotas'] }} cuotas de ${{ number_format($breakdown['cuota'], 0) }})</span>
+                                    <span class="text-[11px] text-ink-500"> ({{ $breakdown['cantidad_cuotas'] }} {{ __('cuotas') }} {{ $breakdown['intervalo_texto'] ?? '' }} {{ __('de') }} ${{ number_format($breakdown['cuota'], 0) }})</span>
                                 @endif
                             </td>
                             <td class="px-4 py-3.5 text-center text-[13px] text-ink-700">{{ $breakdown['porcentaje_construccion'] }}%</td>

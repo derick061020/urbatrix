@@ -219,12 +219,28 @@ body {
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td>01</td>
-          <td><span class="f">{{ __('Pago inicial') }}</span></td>
-          <td>{{ $pct_inicial }}% {{ __('del precio de la unidad') }}</td>
-          <td>US$ <span class="f">{{ $monto_inicial }}</span></td>
-        </tr>
+        @if(! empty($tiene_reserva))
+          {{-- La reserva es parte del % inicial: reserva + inicial = el % pactado. --}}
+          <tr>
+            <td>00</td>
+            <td><span class="f">{{ __('Reserva') }}</span></td>
+            <td>{{ $pct_reserva }}% {{ __('del precio de la unidad · ya pagada') }}</td>
+            <td>US$ <span class="f">{{ $reserva_pagada }}</span></td>
+          </tr>
+          <tr>
+            <td>01</td>
+            <td><span class="f">{{ __('Pago inicial') }}</span></td>
+            <td>{{ $pct_inicial_neto }}% {{ __('del precio de la unidad') }} ({{ __(':pct en total con la reserva', ['pct' => $pct_inicial.'%']) }})</td>
+            <td>US$ <span class="f">{{ $monto_inicial_neto }}</span></td>
+          </tr>
+        @else
+          <tr>
+            <td>01</td>
+            <td><span class="f">{{ __('Pago inicial') }}</span></td>
+            <td>{{ $pct_inicial }}% {{ __('del precio de la unidad') }}</td>
+            <td>US$ <span class="f">{{ $monto_inicial }}</span></td>
+          </tr>
+        @endif
         @if($tiene_legales)
           <tr>
             <td>02</td>
@@ -235,20 +251,8 @@ body {
         @endif
         <tr class="total-row">
           <td colspan="3">{{ __('Total a pagar a la firma') }}</td>
-          <td>US$ <span class="f">{{ $total_al_firmar }}</span></td>
+          <td>US$ <span class="f">{{ ! empty($tiene_reserva) ? $pendiente_al_firmar : $total_al_firmar }}</span></td>
         </tr>
-        @if(! empty($tiene_reserva))
-          <tr>
-            <td></td>
-            <td><span class="f">{{ __('Reserva ya pagada') }}</span></td>
-            <td>{{ __('Se descuenta del pago inicial') }}</td>
-            <td>− US$ <span class="f">{{ $reserva_pagada }}</span></td>
-          </tr>
-          <tr class="total-row">
-            <td colspan="3">{{ __('Pendiente a la firma') }}</td>
-            <td>US$ <span class="f">{{ $pendiente_al_firmar }}</span></td>
-          </tr>
-        @endif
       </tbody>
     </table>
 
@@ -267,7 +271,7 @@ body {
           <tr>
             <td>{{ $cuota['numero'] }}</td>
             <td><span class="f">{{ $cuota['mes'] }}</span></td>
-            <td>{{ __('Cuota de construcción') }}</td>
+            <td>{{ ! empty($cuota['hito']) ? $cuota['hito'] : __('Cuota de construcción') }}</td>
             <td>US$ <span class="f">{{ $cuota['monto'] }}</span></td>
           </tr>
         @empty
@@ -293,6 +297,9 @@ body {
         <div class="stage-amount">US$ <span class="f">{{ $monto_inicial }}</span></div>
         <div class="stage-title">{{ __('Pago Inicial') }}</div>
         <div class="stage-desc">{{ __('A la firma de la Promesa de Compraventa, en un plazo máximo de 60 días naturales desde la reserva.') }}</div>
+        @if(! empty($tiene_reserva))
+          <div class="stage-desc">{{ __('Reserva') }} {{ $pct_reserva }}% ({{ __('ya pagada') }}) + {{ __('pago inicial') }} {{ $pct_inicial_neto }}%</div>
+        @endif
         @if($tiene_legales)
           <div class="stage-tag">+ US$ <span class="f">{{ $costos_legales }}</span> {{ __('de costos legales (concepto aparte)') }}</div>
         @endif
@@ -304,7 +311,7 @@ body {
         <div class="stage-amount">US$ <span class="f">{{ $monto_construccion }}</span></div>
         <div class="stage-title">{{ __('Durante la Construcción') }}</div>
         @if($cantidad_cuotas > 0)
-          <div class="stage-desc"><span class="f">{{ $cantidad_cuotas }}</span> {{ __('cuotas mensuales iguales de US$') }} <span class="f">{{ $monto_cuota }}</span>{{ __(', pagaderas según el calendario adjunto.') }}</div>
+          <div class="stage-desc"><span class="f">{{ $cantidad_cuotas }}</span> {{ __('cuotas') }} {{ $intervalo_texto }} {{ __('iguales de US$') }} <span class="f">{{ $monto_cuota }}</span>{{ __(', pagaderas según el calendario adjunto.') }}</div>
           <div class="stage-tag"><span class="f">{{ $cantidad_cuotas }}</span> {{ __('&times; US$') }} <span class="f">{{ $monto_cuota }}</span></div>
         @else
           <div class="stage-desc">{{ __('Pago directo durante la etapa de construcción, según las condiciones acordadas.') }}</div>

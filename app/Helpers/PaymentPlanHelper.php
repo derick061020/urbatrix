@@ -106,7 +106,114 @@ class PaymentPlanHelper
             // ya entró como reserva se descuenta de lo que se paga a la firma.
             'reserva_pagada' => $reservaPagada = self::reservaPagada($reservation),
             'pendiente_al_firmar' => max(0, $pagoInicialConLegales - $reservaPagada),
+            // …y en porcentajes (Derick, 13 nov): la reserva es su % del precio
+            // (5.000 de 405.000 = 1,23 %) y el inicial, lo que falta hasta el %
+            // pactado (23,77 %). Juntos, el 25 % acordado con el cliente.
+            'porcentaje_reserva' => $pctReserva = $totalPrice > 0 ? round($reservaPagada / $totalPrice * 100, 2) : 0,
+            'porcentaje_inicial_neto' => max(0, round($initialPercentage - $pctReserva, 2)),
+            'pago_inicial_neto' => max(0, $pagoInicialSinLegales - $reservaPagada),
+            // Intervalo de las cuotas de construcción (mensual, trimestral, hitos…).
+            'intervalo' => $intervalo = self::intervalo($reservation),
+            'intervalo_texto' => self::intervaloTexto($intervalo),
         ];
+    }
+
+    /** Intervalos de las cuotas: clave => meses entre cuota y cuota (null = por hitos de obra). */
+    public const INTERVALOS = [
+        'mensual' => 1, 'bimestral' => 2, 'trimestral' => 3, 'cuatrimestral' => 4,
+        'semestral' => 6, 'anual' => 12, 'hitos' => null,
+    ];
+
+    /** Opciones del selector «Intervalo de cuotas». */
+    public static function intervaloOpciones(): array
+    {
+        return [
+            'mensual'       => __('Mensual'),
+            'bimestral'     => __('Bimestral (cada 2 meses)'),
+            'trimestral'    => __('Trimestral (cada 3 meses)'),
+            'cuatrimestral' => __('Cuatrimestral (cada 4 meses)'),
+            'semestral'     => __('Semestral (cada 6 meses)'),
+            'anual'         => __('Anual'),
+            'hitos'         => __('Por hitos de obra'),
+        ];
+    }
+
+    public static function intervalo($reservation): string
+    {
+        $k = (string) ($reservation->payment_interval ?? '');
+        return array_key_exists($k, self::INTERVALOS) ? $k : 'mensual';
+    }
+
+    /** «mensuales», «trimestrales», «por hitos de obra»… para «8 cuotas trimestrales». */
+    public static function intervaloTexto(string $k): string
+    {
+        return [
+            'mensual' => __('mensuales'), 'bimestral' => __('bimestrales'), 'trimestral' => __('trimestrales'),
+            'cuatrimestral' => __('cuatrimestrales'), 'semestral' => __('semestrales'), 'anual' => __('anuales'),
+            'hitos' => __('por hitos de obra'),
+        ][$k] ?? __('mensuales');
+    }
+
+    /** 23.77 → «23.77», 25.00 → «25». */
+    public static function pct($n): string
+    {
+        return rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.');
+    }
+
+    /**
+     * Calendario de las cuotas de construcción: [n, fecha (Carbon), label, monto].
+     * Cada cuota cae a «intervalo» meses de la anterior, contando desde la fecha
+     * de inicio. Por hitos, cada una lleva el nombre y la fecha estimada del hito
+     * (si falta la fecha, se reparte mensual).
+     */
+    public static function calendarioCuotas($reservation, ?array $breakdown = null): array
+    {
+        $breakdown ??= self::calculatePaymentBreakdown($reservation);
+        $n = (int) $breakdown['cantidad_cuotas'];
+        if ($n <= 0) return [];
+
+        $inicio = $reservation->payment_start_date ?? $reservation->created_at ?? now();
+        $inicio = \Carbon\Carbon::parse($inicio)->startOfDay();
+        $intervalo = $breakdown['intervalo'] ?? self::intervalo($reservation);
+        $paso = self::INTERVALOS[$intervalo] ?? 1;
+        $hitos = array_values((array) ($reservation->payment_milestones ?? []));
+
+        $out = [];
+        for ($i = 1; $i <= $n; $i++) {
+            $hito = $intervalo === 'hitos' ? ($hitos[$i - 1] ?? []) : [];
+            $fecha = ! empty($hito['fecha'])
+                ? \Carbon\Carbon::parse($hito['fecha'])
+                : $inicio->copy()->addMonthsNoOverflow($i * ($paso ?? 1));
+            $nombre = trim((string) ($hito['nombre'] ?? ''));
+            $out[] = [
+                'n'     => $i,
+                'fecha' => $fecha,
+                'label' => $intervalo === 'hitos'
+                    ? ($nombre !== '' ? $nombre.' ('.__('hito :n de :total', ['n' => $i, 'total' => $n]).')' : __('Hito :n de :total', ['n' => $i, 'total' => $n]))
+                    : __('Cuota :n de :total', ['n' => $i, 'total' => $n]),
+                'hito'  => $nombre,
+                'monto' => (float) $breakdown['cuota'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Hitos que llegan del formulario (array o JSON del envío por trozos), limpios. */
+    public static function hitosDesdeRequest($input): ?array
+    {
+        if (is_string($input)) $input = json_decode($input, true);
+        if (! is_array($input)) return null;
+        $out = [];
+        foreach (array_values($input) as $h) {
+            if (! is_array($h)) continue;
+            $fecha = trim((string) ($h['fecha'] ?? ''));
+            $out[] = [
+                'nombre' => mb_substr(trim((string) ($h['nombre'] ?? '')), 0, 120),
+                'fecha'  => preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) ? $fecha : null,
+            ];
+        }
+        return $out ?: null;
     }
 
     /**

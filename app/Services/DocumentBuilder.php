@@ -64,7 +64,7 @@ class DocumentBuilder
                 'Pago inicial + costos legales'],
             ['Durante construcción', $reservation->payment_construction_percentage.'%', '$'.number_format($breakdown['pago_construccion'], 2, '.', ','),
                 ($reservation->payment_installments ?? 0) > 0
-                    ? ($reservation->payment_installments.' cuotas de $'.number_format($breakdown['cuota'] ?? 0, 2, '.', ','))
+                    ? ($reservation->payment_installments.' cuotas '.($breakdown['intervalo_texto'] ?? '').' de $'.number_format($breakdown['cuota'] ?? 0, 2, '.', ','))
                     : 'Pago único'],
             ['A la entrega',         $reservation->payment_delivery_percentage.'%',     '$'.number_format($breakdown['pago_entrega'], 2, '.', ','), '—'],
         ];
@@ -149,7 +149,7 @@ class DocumentBuilder
         $section->addText('• Construcción ('.$reservation->payment_construction_percentage.'%): $'
             .number_format($breakdown['pago_construccion'], 2, '.', ',')
             .(($reservation->payment_installments ?? 0) > 0
-                ? ' — '.$reservation->payment_installments.' cuotas de $'.number_format($breakdown['cuota'] ?? 0, 2, '.', ',')
+                ? ' — '.$reservation->payment_installments.' cuotas '.($breakdown['intervalo_texto'] ?? '').' de $'.number_format($breakdown['cuota'] ?? 0, 2, '.', ',')
                 : ' — pago único'));
         $section->addText('• Entrega ('.$reservation->payment_delivery_percentage.'%): $'
             .number_format($breakdown['pago_entrega'], 2, '.', ','));

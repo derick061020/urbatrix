@@ -138,6 +138,11 @@ class Payment extends Model
         // "Cuota 3 de 24" -> total 24, para no perder el denominador.
         $total = preg_match('/\b(?:de|of)\s+(\d+)\s*$/ui', $stored, $m) ? (int) $m[1] : null;
 
+        // Cuotas por hitos de obra: el nombre del hito es lo que identifica la cuota.
+        if ($this->payment_type === 'installment' && stripos($stored, 'hito') !== false) {
+            return $stored;
+        }
+
         return match ($this->payment_type) {
             'reservation'  => __('Reserva').$detail,
             'initial'      => __('Pago inicial').$detail,

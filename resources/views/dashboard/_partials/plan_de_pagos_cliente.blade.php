@@ -47,8 +47,13 @@
     <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="border border-ink-100 rounded-lg px-3 py-2.5">
             <div class="text-[10px] uppercase font-semibold text-ink-400 tracking-wide">{{ __('Pago inicial') }}</div>
-            <div class="text-[16px] font-bold text-ink-950 mt-0.5">${{ number_format($breakdown['pago_inicial_sin_legales'] ?? 0) }}</div>
-            <div class="text-[11px] text-ink-500 mt-0.5">{{ $r->payment_initial_percentage }}% {{ __('del precio de la unidad') }}</div>
+            @if(($breakdown['reserva_pagada'] ?? 0) > 0)
+                <div class="text-[16px] font-bold text-ink-950 mt-0.5">${{ number_format($breakdown['pago_inicial_neto'] ?? 0) }}</div>
+                <div class="text-[11px] text-ink-500 mt-0.5">{{ \App\Helpers\PaymentPlanHelper::pct($breakdown['porcentaje_inicial_neto']) }}% + {{ __('reserva') }} {{ \App\Helpers\PaymentPlanHelper::pct($breakdown['porcentaje_reserva']) }}% = {{ \App\Helpers\PaymentPlanHelper::pct($breakdown['porcentaje_inicial']) }}%</div>
+            @else
+                <div class="text-[16px] font-bold text-ink-950 mt-0.5">${{ number_format($breakdown['pago_inicial_sin_legales'] ?? 0) }}</div>
+                <div class="text-[11px] text-ink-500 mt-0.5">{{ $r->payment_initial_percentage }}% {{ __('del precio de la unidad') }}</div>
+            @endif
         </div>
         {{-- Los costos legales van aparte: no forman parte del precio de la unidad. --}}
         <div class="border border-ink-100 rounded-lg px-3 py-2.5">
@@ -61,7 +66,7 @@
             <div class="text-[16px] font-bold text-ink-950 mt-0.5">${{ number_format($breakdown['pago_construccion'] ?? 0) }}</div>
             <div class="text-[11px] text-ink-500 mt-0.5">
                 {{ $r->payment_construction_percentage }}%
-                @if(($r->payment_installments ?? 0) > 0) · {{ $r->payment_installments }} cuotas de ${{ number_format($breakdown['cuota'] ?? 0) }} @endif
+                @if(($r->payment_installments ?? 0) > 0) · {{ $r->payment_installments }} {{ __('cuotas') }} {{ $breakdown['intervalo_texto'] ?? '' }} {{ __('de') }} ${{ number_format($breakdown['cuota'] ?? 0) }} @endif
             </div>
         </div>
         <div class="border border-ink-100 rounded-lg px-3 py-2.5">
@@ -79,7 +84,7 @@
                     <div class="text-[10px] uppercase font-semibold text-ink-400 tracking-wide">{{ __('A pagar al firmar') }}</div>
                     @if(($breakdown['reserva_pagada'] ?? 0) > 0)
                         <div class="text-[18px] font-bold text-ink-950">${{ number_format($breakdown['pendiente_al_firmar']) }}</div>
-                        <div class="text-[10px] text-ink-500">{{ __('Inicial + costos legales − reserva pagada (:monto)', ['monto' => '$'.number_format($breakdown['reserva_pagada'])]) }}</div>
+                        <div class="text-[10px] text-ink-500">{{ __('Inicial + costos legales (la reserva de :monto ya está pagada)', ['monto' => '$'.number_format($breakdown['reserva_pagada'])]) }}</div>
                     @else
                         <div class="text-[18px] font-bold text-ink-950">${{ number_format($breakdown['total_al_firmar'] ?? 0) }}</div>
                         <div class="text-[10px] text-ink-500">{{ __('Inicial + costos legales') }}</div>

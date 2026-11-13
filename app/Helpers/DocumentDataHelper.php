@@ -33,26 +33,28 @@ class DocumentDataHelper
         $totalPrice = $breakdown['total_sin_legales'];
         $cantidadCuotas = (int) $breakdown['cantidad_cuotas'];
 
-        // Calendario de cuotas mensuales. Arranca en la fecha de inicio
-        // configurada por el admin (puede ser anterior a hoy) o, si no se fijó,
-        // en la fecha actual.
-        $cuotas = [];
+        // Calendario de cuotas según el intervalo del plan (mensual, trimestral,
+        // por hitos…), el mismo que usa PaymentService para crear los pagos.
         $inicio = $reservation->payment_start_date
             ? new DateTime($reservation->payment_start_date->format('Y-m-d'))
             : new DateTime();
-        for ($i = 1; $i <= $cantidadCuotas; $i++) {
-            $fecha = clone $inicio;
-            $fecha->add(new DateInterval('P' . $i . 'M'));
+        $cuotas = [];
+        $ultima = null;
+        foreach (PaymentPlanHelper::calendarioCuotas($reservation, $breakdown) as $c) {
             $cuotas[] = [
-                'numero' => str_pad((string) $i, 2, '0', STR_PAD_LEFT),
-                'mes'    => self::MESES[(int) $fecha->format('n')] . ' ' . $fecha->format('Y'),
-                'monto'  => number_format($breakdown['cuota'], 2, '.', ','),
+                'numero' => str_pad((string) $c['n'], 2, '0', STR_PAD_LEFT),
+                'mes'    => self::MESES[(int) $c['fecha']->format('n')] . ' ' . $c['fecha']->format('Y'),
+                'hito'   => $c['hito'],
+                'monto'  => number_format($c['monto'], 2, '.', ','),
             ];
+            $ultima = $c['fecha'];
         }
 
         // Entrega estimada: 24 meses (cláusula del contrato) o más si las cuotas exceden
-        $mesesEntrega = max(24, $cantidadCuotas + 1);
-        $fechaEntrega = (clone $inicio)->add(new DateInterval('P' . $mesesEntrega . 'M'));
+        $fechaEntrega = (clone $inicio)->add(new DateInterval('P24M'));
+        if ($ultima && $ultima->getTimestamp() >= $fechaEntrega->getTimestamp()) {
+            $fechaEntrega = $ultima->copy()->addMonthsNoOverflow(1)->toDateTime();
+        }
         $entregaTexto = self::MESES[(int) $fechaEntrega->format('n')] . ' ' . $fechaEntrega->format('Y');
 
         $firma = self::projectSignature();
@@ -88,6 +90,11 @@ class DocumentDataHelper
             'tiene_reserva'     => $breakdown['reserva_pagada'] > 0,
             'reserva_pagada'    => number_format($breakdown['reserva_pagada'], 2, '.', ','),
             'pendiente_al_firmar' => number_format($breakdown['pendiente_al_firmar'], 2, '.', ','),
+            // Reserva 1,23 % + inicial 23,77 % = el % pactado.
+            'pct_reserva'       => self::pct($breakdown['porcentaje_reserva']),
+            'pct_inicial_neto'  => self::pct($breakdown['porcentaje_inicial_neto']),
+            'monto_inicial_neto' => number_format($breakdown['pago_inicial_neto'], 2, '.', ','),
+            'intervalo_texto'   => $breakdown['intervalo_texto'],
 
             'pct_construccion'  => self::pct($breakdown['porcentaje_construccion']),
             'monto_construccion' => number_format($breakdown['pago_construccion'], 2, '.', ','),

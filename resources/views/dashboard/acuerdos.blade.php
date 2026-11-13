@@ -692,7 +692,7 @@ $__acuerdosData = $allPending->merge($allCompleted)->merge($signedDocs)->unique(
             'construction'      => (float) ($breakdown['pago_construccion'] ?? 0),
             'construction_meta' => ($reservation->payment_construction_percentage ?? 0).'%'
                 . (($reservation->payment_installments ?? 0) > 0
-                    ? ' · '.__(':n cuotas de :amount', ['n' => $reservation->payment_installments, 'amount' => '$'.number_format((float)($breakdown['cuota'] ?? 0))])
+                    ? ' · '.__(':n cuotas :intervalo de :amount', ['n' => $reservation->payment_installments, 'intervalo' => $breakdown['intervalo_texto'] ?? '', 'amount' => '$'.number_format((float)($breakdown['cuota'] ?? 0))])
                     : ''),
             'delivery'          => (float) ($breakdown['pago_entrega'] ?? 0),
             'delivery_meta'     => ($reservation->payment_delivery_percentage ?? 0).'%',

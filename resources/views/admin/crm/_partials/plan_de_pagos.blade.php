@@ -12,6 +12,9 @@
     $delivery     = $r->payment_delivery_percentage     ?? $config['payment_delivery_percentage'];
     $installments = $r->payment_installments            ?? $config['payment_installments'];
     $legal        = $r->legal_costs                     ?? $config['legal_costs'];
+    $intervalo    = \App\Helpers\PaymentPlanHelper::intervalo($r);
+    $hitos        = array_values((array) ($r->payment_milestones ?? []));
+    $reservaPagada = \App\Helpers\PaymentPlanHelper::reservaPagada($r);
     $isSent       = $r->isBudgetSent();
     $planDocSigned = (bool) $r->documents->first(fn ($d) => $d->document_type === 'payment_plan' && in_array($d->status, ['signed', 'approved']));
     // "Aceptado" covers: client clicked Conforme (budget_status='approved'),
@@ -24,7 +27,7 @@
     $isLocked     = $isAccepted;
     // …salvo los administradores con permiso (Usuarios → Editar usuario), que
     // pueden reabrirlo y rehacer el calendario (reunión del 5 nov).
-    $canReopen    = $isLocked && auth()->user()?->canEditPaymentPlan();
+    $canReopen    = $isLocked && auth()->user() && method_exists(auth()->user(), 'canEditPaymentPlan') && auth()->user()->canEditPaymentPlan();
     // Distinguish a real pending observation from a stale acceptance entry.
     $lastObs      = ! empty($observations) ? end($observations) : null;
     $awaitingAdmin = $lastObs && ($lastObs['from'] ?? '') === 'client' && ($lastObs['kind'] ?? null) !== 'accept';
@@ -91,6 +94,9 @@
         $sumCuota    = $installments > 0 ? $sumConstr / $installments : 0;
         $money       = fn ($n) => '$'.number_format((float) $n, 2);
         $pctTxt      = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, '.', ''), '0'), '.').'%';
+        // Reserva ya pagada: es parte del % inicial pactado (1,23 % + 23,77 % = 25 %).
+        $pctReserva  = $price > 0 ? round($reservaPagada / $price * 100, 2) : 0;
+        $intervaloTxt = \App\Helpers\PaymentPlanHelper::intervaloTexto($intervalo);
     @endphp
     <div class="px-5 pt-5" id="pp-summary-{{ $r->id }}">
         <div class="rounded-xl border border-ink-200 overflow-hidden">
@@ -99,9 +105,17 @@
                 <span class="text-[11px] text-ink-400">{{ __('Los costos legales se cobran como cuota aparte') }}</span>
             </div>
             <div class="divide-y divide-ink-100">
+                @if($reservaPagada > 0)
                 <div class="px-4 py-2.5 flex items-center justify-between gap-3">
-                    <span class="text-[12px] text-ink-600">{{ __('Pago inicial') }} <span class="text-ink-400" data-pp="initial-pct">{{ $pctTxt($initial) }}</span></span>
-                    <span class="text-[13px] font-semibold text-ink-900" data-pp="initial">{{ $money($sumInitial) }}</span>
+                    <span class="text-[12px] text-ink-600">{{ __('Reserva (ya pagada)') }} <span class="text-ink-400">{{ $pctTxt($pctReserva) }}</span></span>
+                    <span class="text-[13px] font-semibold text-ok-dark">{{ $money($reservaPagada) }}</span>
+                </div>
+                @endif
+                <div class="px-4 py-2.5 flex items-center justify-between gap-3">
+                    <span class="text-[12px] text-ink-600">{{ __('Pago inicial') }} <span class="text-ink-400" data-pp="initial-pct">{{ $pctTxt(max(0, $initial - $pctReserva)) }}</span>
+                        @if($reservaPagada > 0)<span class="text-ink-400" data-pp="initial-total">· {{ __(':pct con la reserva', ['pct' => $pctTxt($initial)]) }}</span>@endif
+                    </span>
+                    <span class="text-[13px] font-semibold text-ink-900" data-pp="initial">{{ $money(max(0, $sumInitial - $reservaPagada)) }}</span>
                 </div>
                 <div class="px-4 py-2.5 flex items-center justify-between gap-3">
                     <span class="text-[12px] text-ink-600">{{ __('Costos legales') }} <span class="text-ink-400">{{ __('(fuera del precio de la unidad)') }}</span></span>
@@ -109,12 +123,12 @@
                 </div>
                 <div class="px-4 py-2.5 flex items-center justify-between gap-3 bg-brand/5">
                     <span class="text-[12px] font-semibold text-ink-700">{{ __('Total a pagar al firmar') }}</span>
-                    <span class="text-[13px] font-bold text-brand" data-pp="signing">{{ $money($sumInitial + (float) $legal) }}</span>
+                    <span class="text-[13px] font-bold text-brand" data-pp="signing">{{ $money(max(0, $sumInitial - $reservaPagada) + (float) $legal) }}</span>
                 </div>
                 <div class="px-4 py-2.5 flex items-center justify-between gap-3">
                     <span class="text-[12px] text-ink-600">
                         {{ __('Durante construcción') }} <span class="text-ink-400" data-pp="construction-pct">{{ $pctTxt($construction) }}</span>
-                        <span class="text-ink-400" data-pp="installments">{{ $installments > 0 ? '· '.$installments.' × '.$money($sumCuota) : '· '.__('pago único') }}</span>
+                        <span class="text-ink-400" data-pp="installments">{{ $installments > 0 ? '· '.$installments.' × '.$money($sumCuota).' '.$intervaloTxt : '· '.__('pago único') }}</span>
                     </span>
                     <span class="text-[13px] font-semibold text-ink-900" data-pp="construction">{{ $money($sumConstr) }}</span>
                 </div>
@@ -148,7 +162,7 @@
     @endif
     @if(! $isLocked || $canReopen)
     <form method="POST" action="{{ route('admin.crm.budget.save', $r->id) }}" @if($canReopen) id="plan-reabrir-{{ $r->id }}" @endif class="p-5 space-y-4 m-0 {{ $canReopen ? 'hidden border-t border-ink-100' : '' }}"
-          oninput="planSummary(this, {{ (float) $r->unit_price }}, '{{ $r->id }}')">
+          oninput="planSummary(this, {{ (float) $r->unit_price }}, '{{ $r->id }}', {{ (float) $reservaPagada }})" onchange="planSummary(this, {{ (float) $r->unit_price }}, '{{ $r->id }}', {{ (float) $reservaPagada }})" data-pp-form>
         @csrf
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -186,6 +200,14 @@
                 <input type="number" min="0" max="120" name="payment_installments" value="{{ $installments }}"  class="crm-input pl-3 mt-1">
             </div>
             <div>
+                <label class="text-[12px] font-semibold text-ink-700">{{ __('Intervalo de cuotas') }}</label>
+                <select name="payment_interval" class="crm-input pl-3 mt-1">
+                    @foreach(\App\Helpers\PaymentPlanHelper::intervaloOpciones() as $val => $label)
+                        <option value="{{ $val }}" @selected($intervalo === $val)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
                 <label class="text-[12px] font-semibold text-ink-700">{{ __('Fecha de inicio') }}</label>
                 <input type="date" name="payment_start_date" value="{{ optional($r->payment_start_date)->format('Y-m-d') }}"  class="crm-input pl-3 mt-1">
                 <span class="text-[10px] text-ink-400">{{ __('Puede ser anterior a hoy. Define el arranque de las cuotas.') }}</span>
@@ -197,6 +219,21 @@
                     <input type="number" step="0.01" min="0" name="legal_costs" value="{{ $legal }}"  class="crm-input pl-7">
                 </div>
             </div>
+        </div>
+
+        {{-- Por hitos de obra: un hito por cuota, con su nombre y fecha estimada. --}}
+        <div data-pp-hitos class="{{ $intervalo === 'hitos' ? '' : 'hidden' }} rounded-lg border border-ink-200 bg-ink-50/60 p-4">
+            <div class="text-[12px] font-semibold text-ink-700">{{ __('Hitos de obra') }}</div>
+            <div class="text-[11px] text-ink-500 mb-3">{{ __('Una cuota por hito. Si no pones fecha, se estima un mes después del hito anterior.') }}</div>
+            <div class="space-y-2" data-pp-hitos-list></div>
+            <template data-pp-hito-tpl>
+                <div class="grid grid-cols-[auto_1fr_160px] gap-2 items-center">
+                    <span class="text-[11px] font-semibold text-ink-500 w-14" data-n></span>
+                    <input type="text" maxlength="120" class="crm-input pl-3" data-k="nombre" placeholder="{{ __('Ej.: Fin de estructura') }}">
+                    <input type="date" class="crm-input pl-3" data-k="fecha">
+                </div>
+            </template>
+            <script type="application/json" data-pp-hitos-json>@json($hitos)</script>
         </div>
 
         <div>
@@ -279,9 +316,48 @@ window.planAutofill = function (sel) {
 // Mantiene el desglose de arriba en sincronía con el formulario. Los costos
 // legales se muestran como línea propia (no sumados al pago inicial) para que
 // el asesor vea exactamente lo mismo que verá el cliente.
-window.planSummary = function (form, price, rid) {
+const PP_INTERVALOS = @json(collect(\App\Helpers\PaymentPlanHelper::INTERVALOS)->keys()->mapWithKeys(fn ($k) => [$k => \App\Helpers\PaymentPlanHelper::intervaloTexto($k)]));
+const PP_HITO = @json(__('Hito'));
+
+// Filas de hitos: tantas como cuotas, conservando lo ya escrito.
+window.planHitos = function (form) {
+    const box = form.querySelector('[data-pp-hitos]');
+    if (!box) return;
+    const sel = form.querySelector('[name=payment_interval]');
+    const on = sel && sel.value === 'hitos';
+    box.classList.toggle('hidden', !on);
+    const list = box.querySelector('[data-pp-hitos-list]');
+    const tpl = box.querySelector('[data-pp-hito-tpl]');
+    if (!list.dataset.init) {
+        list.dataset.init = '1';
+        try { list._datos = JSON.parse(box.querySelector('[data-pp-hitos-json]').textContent) || []; } catch (e) { list._datos = []; }
+    }
+    // guarda lo escrito antes de redibujar
+    list.querySelectorAll('[data-i]').forEach(function (row) {
+        const i = +row.dataset.i;
+        list._datos[i] = { nombre: row.querySelector('[data-k=nombre]').value, fecha: row.querySelector('[data-k=fecha]').value };
+    });
+    const n = on ? Math.max(0, Math.min(120, Math.round(parseFloat(form.querySelector('[name=payment_installments]').value) || 0))) : 0;
+    if (list.children.length === n) return;
+    list.innerHTML = '';
+    for (let i = 0; i < n; i++) {
+        const row = tpl.content.firstElementChild.cloneNode(true);
+        const d = list._datos[i] || {};
+        row.dataset.i = i;
+        row.querySelector('[data-n]').textContent = PP_HITO + ' ' + (i + 1);
+        const nom = row.querySelector('[data-k=nombre]'), fec = row.querySelector('[data-k=fecha]');
+        nom.name = 'payment_milestones[' + i + '][nombre]'; nom.value = d.nombre || '';
+        fec.name = 'payment_milestones[' + i + '][fecha]';  fec.value = d.fecha || '';
+        list.appendChild(row);
+    }
+};
+document.querySelectorAll('[data-pp-form]').forEach(function (f) { planHitos(f); });
+
+window.planSummary = function (form, price, rid, reserva) {
+    planHitos(form);
     const box = document.getElementById('pp-summary-' + rid);
     if (!box) return;
+    reserva = reserva || 0;
 
     const num = (name) => {
         const el = form.querySelector('[name=' + name + ']');
@@ -298,18 +374,22 @@ window.planSummary = function (form, price, rid) {
     const legal    = num('legal_costs');
     const nCuotas  = Math.max(0, Math.round(num('payment_installments')));
 
-    const initial = price * pInitial / 100;
+    const initial = Math.max(0, price * pInitial / 100 - reserva);
+    const pctRes  = price > 0 ? Math.round(reserva / price * 10000) / 100 : 0;
+    const sel = form.querySelector('[name=payment_interval]');
+    const intervaloTxt = PP_INTERVALOS[sel ? sel.value : 'mensual'] || '';
     const constr  = price * pConstr / 100;
     const deliv   = price * pDeliv / 100;
 
-    put('initial-pct', pct(pInitial));
+    put('initial-pct', pct(Math.max(0, pInitial - pctRes)));
+    put('initial-total', '· ' + @json(__(':pct con la reserva', ['pct' => '__PCT__'])).replace('__PCT__', pct(pInitial)));
     put('initial', money(initial));
     put('legal', money(legal));
     put('legal-total', money(legal));
     put('signing', money(initial + legal));
     put('construction-pct', pct(pConstr));
     put('construction', money(constr));
-    put('installments', nCuotas > 0 ? '· ' + nCuotas + ' × ' + money(constr / nCuotas) : '· ' + @json(__('pago único')));
+    put('installments', nCuotas > 0 ? '· ' + nCuotas + ' × ' + money(constr / nCuotas) + ' ' + intervaloTxt : '· ' + @json(__('pago único')));
     put('delivery-pct', pct(pDeliv));
     put('delivery', money(deliv));
 };
@@ -368,9 +448,15 @@ window.submitSignedPlan = async function (btn) {
     // Campos de configuración que deben guardarse junto al archivo.
     const cfgNames = ['payment_method', 'payment_initial_percentage', 'payment_construction_percentage',
                       'payment_delivery_percentage', 'payment_installments', 'payment_start_date',
-                      'legal_costs', 'budget_notes'];
+                      'legal_costs', 'budget_notes', 'payment_interval'];
     const cfg = {};
     cfgNames.forEach(n => { const el = form.querySelector('[name=' + n + ']'); cfg[n] = el ? el.value : ''; });
+    // Los hitos viajan como JSON (la subida por trozos manda campos planos).
+    const hitos = [];
+    form.querySelectorAll('[data-pp-hitos-list] [data-i]').forEach(function (row) {
+        hitos.push({ nombre: row.querySelector('[data-k=nombre]').value, fecha: row.querySelector('[data-k=fecha]').value });
+    });
+    cfg.payment_milestones = JSON.stringify(hitos);
 
     const original = btn.innerHTML;
     btn.disabled = true;

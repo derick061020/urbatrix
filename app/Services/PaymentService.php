@@ -37,14 +37,29 @@ class PaymentService
         // 1. Pago Inicial — sólo el porcentaje del precio de la unidad.
         //    Los costos legales van como cuota aparte (ver 1b) para que el
         //    cliente vea con claridad qué corresponde al inmueble y qué no.
-        $payments[] = [
-            'payment_type' => 'initial',
-            'installment_number' => null,
-            'label' => __('Pago inicial').' ('.$breakdown['porcentaje_inicial'].'%)',
-            'amount' => $breakdown['pago_inicial_sin_legales'],
-            'due_date' => $startDate->format('Y-m-d'),
-            'status' => 'pending',
-        ];
+        //    La reserva ya pagada es parte de ese porcentaje (Derick, 13 nov):
+        //    reserva 1,23 % + inicial 23,77 % = el 25 % pactado.
+        $esReserva = fn (Payment $p) => $p->payment_type === 'reservation'
+            || ($p->payment_type === 'initial' && str_starts_with((string) $p->label, 'Reserva'));
+        $reserva = round((float) $kept->filter($esReserva)->sum('amount'), 2);
+        $precio = (float) $breakdown['total_sin_legales'];
+        $pctReserva = $precio > 0 ? round($reserva / $precio * 100, 2) : 0;
+        $inicialNeto = max(0, round($breakdown['pago_inicial_sin_legales'] - $reserva, 2));
+        $pctInicial = $reserva > 0
+            ? PaymentPlanHelper::pct(max(0, $breakdown['porcentaje_inicial'] - $pctReserva))
+            : PaymentPlanHelper::pct($breakdown['porcentaje_inicial']);
+        if ($inicialNeto > 0) {
+            $payments[] = [
+                'payment_type' => 'initial',
+                'installment_number' => null,
+                'label' => __('Pago inicial').' ('.$pctInicial.'%)',
+                'amount' => $inicialNeto,
+                'due_date' => $startDate->format('Y-m-d'),
+                'status' => 'pending',
+            ];
+        }
+        // Si la reserva supera el inicial, lo que sobra se descuenta de lo siguiente.
+        $sobranteReserva = max(0, round($reserva - $breakdown['pago_inicial_sin_legales'], 2));
 
         // 1b. Costos legales — concepto separado que vence junto al inicial.
         if ($breakdown['costos_legales'] > 0) {
@@ -58,22 +73,20 @@ class PaymentService
             ];
         }
 
-        // 2. Pagos de Construcción (cuotas o pago único)
+        // 2. Pagos de Construcción (cuotas o pago único). Las cuotas siguen el
+        //    intervalo del plan: mensual, bimestral, trimestral… o por hitos de obra.
+        $ultimaCuota = null;
         if ($breakdown['cantidad_cuotas'] > 0) {
-            // Generar cuotas individuales
-            $fechaInicio = clone $startDate;
-            for ($i = 1; $i <= $breakdown['cantidad_cuotas']; $i++) {
-                $fecha = clone $fechaInicio;
-                $fecha->add(new \DateInterval('P' . $i . 'M'));
-                
+            foreach (PaymentPlanHelper::calendarioCuotas($reservation, $breakdown) as $c) {
                 $payments[] = [
                     'payment_type' => 'installment',
-                    'installment_number' => $i,
-                    'label' => __('Cuota :n de :total', ['n' => $i, 'total' => $breakdown['cantidad_cuotas']]),
-                    'amount' => $breakdown['cuota'],
-                    'due_date' => $fecha->format('Y-m-d'),
+                    'installment_number' => $c['n'],
+                    'label' => $c['label'],
+                    'amount' => $c['monto'],
+                    'due_date' => $c['fecha']->format('Y-m-d'),
                     'status' => 'pending',
                 ];
+                $ultimaCuota = $c['fecha'];
             }
         } elseif ($breakdown['pago_construccion'] > 0) {
             // Pago único de construcción
@@ -93,6 +106,11 @@ class PaymentService
         if ($breakdown['pago_entrega'] > 0) {
             $dueDate = clone $startDate;
             $dueDate->addYear();
+            // Nunca antes de la última cuota (con cuotas trimestrales o por hitos
+            // el calendario puede pasar del año).
+            if ($ultimaCuota && $ultimaCuota->gte($dueDate)) {
+                $dueDate = $ultimaCuota->copy()->addMonthsNoOverflow(PaymentPlanHelper::INTERVALOS[$breakdown['intervalo']] ?? 1);
+            }
             $payments[] = [
                 'payment_type' => 'delivery',
                 'installment_number' => null,
@@ -105,7 +123,9 @@ class PaymentService
         
         // La reserva y el inicial son un solo pago (Miguel, 5 nov): lo ya
         // conservado se descuenta del calendario nuevo, empezando por el inicial.
-        $payments = self::discountKept($payments, (float) $kept->sum('amount'));
+        // La reserva ya va restada del inicial; el resto de lo conservado (cuotas
+        // ya pagadas, abonos…) y lo que sobre de la reserva se descuenta aquí.
+        $payments = self::discountKept($payments, (float) $kept->reject($esReserva)->sum('amount') + $sobranteReserva);
 
         // Create all payments. approval_status stays null until the client
         // submits a receipt — otherwise every installment would show "en revisión".
