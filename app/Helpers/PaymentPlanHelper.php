@@ -179,11 +179,16 @@ class PaymentPlanHelper
         $hitos = array_values((array) ($reservation->payment_milestones ?? []));
 
         $out = [];
+        $anterior = $inicio;
         for ($i = 1; $i <= $n; $i++) {
             $hito = $intervalo === 'hitos' ? ($hitos[$i - 1] ?? []) : [];
-            $fecha = ! empty($hito['fecha'])
-                ? \Carbon\Carbon::parse($hito['fecha'])
-                : $inicio->copy()->addMonthsNoOverflow($i * ($paso ?? 1));
+            if ($intervalo === 'hitos') {
+                // Hito sin fecha: un mes después del hito anterior.
+                $fecha = ! empty($hito['fecha']) ? \Carbon\Carbon::parse($hito['fecha']) : $anterior->copy()->addMonthsNoOverflow(1);
+                $anterior = $fecha;
+            } else {
+                $fecha = $inicio->copy()->addMonthsNoOverflow($i * $paso);
+            }
             $nombre = trim((string) ($hito['nombre'] ?? ''));
             $out[] = [
                 'n'     => $i,

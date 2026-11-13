@@ -47,7 +47,7 @@ class DocumentDataHelper
                 'hito'   => $c['hito'],
                 'monto'  => number_format($c['monto'], 2, '.', ','),
             ];
-            $ultima = $c['fecha'];
+            $ultima = $ultima && $ultima->gt($c['fecha']) ? $ultima : $c['fecha'];
         }
 
         // Entrega estimada: 24 meses (cláusula del contrato) o más si las cuotas exceden

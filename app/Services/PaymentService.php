@@ -86,7 +86,7 @@ class PaymentService
                     'due_date' => $c['fecha']->format('Y-m-d'),
                     'status' => 'pending',
                 ];
-                $ultimaCuota = $c['fecha'];
+                $ultimaCuota = $ultimaCuota && $ultimaCuota->gt($c['fecha']) ? $ultimaCuota : $c['fecha'];
             }
         } elseif ($breakdown['pago_construccion'] > 0) {
             // Pago único de construcción
