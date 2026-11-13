@@ -23,6 +23,7 @@
                         <option value="promise">{{ __('Promesa de compraventa') }}</option>
                         <option value="contract">{{ __('Contrato') }}</option>
                         <option value="passport">{{ __('Identificación / Pasaporte') }}</option>
+                        <option value="account_statement">{{ __('Estado de cuenta') }}</option>
                     </select>
                 </div>
                 <div>

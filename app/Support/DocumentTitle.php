@@ -34,6 +34,7 @@ class DocumentTitle
         'rnc'              => 'Registro fiscal / RNC',
         'bank'             => 'Datos bancarios',
         'photo'            => 'Foto de perfil',
+        'account_statement' => 'Estado de cuenta',
     ];
 
     /** Mapas cacheados: texto en cualquier idioma => clave canónica. */
