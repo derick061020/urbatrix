@@ -231,7 +231,7 @@
                 <div class="grid grid-flow-col auto-cols-fr gap-2 mt-3 pt-3 border-t border-ink-100">
                     {{-- Sin un número real (el del asesor o el del proyecto) no hay botón: antes
                          enlazaba a un número de ejemplo. --}}
-                    @php $advWa = preg_replace('/\D/', '', (string) ($advisor->phone ?? config('company.whatsapp'))); @endphp
+                    @php $advWa = preg_replace('/\D/', '', (string) config('company.whatsapp')); @endphp
                     @if($advWa)
                     <a href="https://wa.me/{{ $advWa }}" target="_blank" class="cli-btn cli-btn-ghost text-[12px] py-2"><i class="pi pi-whatsapp"></i> WhatsApp</a>
                     @endif

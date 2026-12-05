@@ -136,7 +136,7 @@ class CrmTemplateRenderer
             'precio_venta'       => 'USD '.number_format($price, 2, '.', ','),
             'monto_reserva'      => $reservationPayment ? 'USD '.number_format((float) $reservationPayment->amount, 2, '.', ',') : '—',
             'nombre_asesor'      => $agent->name ?? ($r->budget_configured_by ?: 'tu asesor'),
-            'tel_asesor'         => $agent->phone ?? config('company.phone'),
+            'tel_asesor'         => config('company.phone'),
             'nombre_profesional' => $broker->name ?? ($broker ? trim(($broker->first_name ?? '').' '.($broker->last_name ?? '')) : 'estimado/a'),
             'monto_comision'     => $commission > 0 ? 'USD '.number_format($commission, 2, '.', ',') : '—',
         ];

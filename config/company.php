@@ -15,7 +15,7 @@ return [
     'accent'       => env('COMPANY_ACCENT', '#5c7c68'),
     // Dominios que enseñan el hero clásico de Makai en vez del de la capa de lujo.
     'hero_clasico_hosts' => array_values(array_filter(array_map('trim', explode(',', env('COMPANY_HERO_CLASICO_HOSTS', 'makai2.urbatrix.com,www.makai2.urbatrix.com'))))),
-    'salvavidas'   => (bool) env('COMPANY_SALVAVIDAS', true),
+    'salvavidas'   => (bool) env('COMPANY_SALVAVIDAS', false),
     'brand'        => env('COMPANY_BRAND', 'MAKAI'),
     'project'      => env('COMPANY_PROJECT', 'Makai Residences'),
     'group'        => env('COMPANY_GROUP', 'Duna Development Group'),
@@ -28,7 +28,7 @@ return [
 
     // Contacto
     'support_email' => env('COMPANY_SUPPORT_EMAIL', 'hello@makairesidences.com'),
-    'phone'         => env('COMPANY_PHONE', '+1 849 499 2578'),
+    'phone'         => env('COMPANY_PHONE', '+1 829 599 7785'),
     'website'       => env('COMPANY_WEBSITE', 'makairesidences.com'),
 
     // Web pública del proyecto. Ojo, no es la misma que `website`, que es la
@@ -40,7 +40,7 @@ return [
 
     // WhatsApp de contacto, solo dígitos (formato de wa.me).
     // El de Duna, el que ya venía escrito a mano en las vistas.
-    'whatsapp'      => env('COMPANY_WHATSAPP', '18097109044'),
+    'whatsapp'      => env('COMPANY_WHATSAPP', '18295997785'),
 
     // Perfiles sociales del proyecto (URL completa). Vacío = el icono del
     // pie sale apagado y sin enlace, en vez de no hacer nada al pulsarlo,

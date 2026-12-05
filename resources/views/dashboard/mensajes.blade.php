@@ -30,9 +30,10 @@
                 <div class="text-[15px] font-bold text-ink-950">{{ $advisor->name ?? 'Tu asesor' }}</div>
                 <div class="text-[12px] text-ink-500">{{ __('Tu asesor · Makai Residences') }}</div>
             </div>
-            @if($advisor?->phone)
-                <a href="https://wa.me/{{ preg_replace('/\D/', '', $advisor->phone) }}" target="_blank" class="cli-btn cli-btn-ghost"><i class="pi pi-whatsapp text-[12px]"></i> WhatsApp</a>
-                <a href="tel:{{ $advisor->phone }}" class="cli-btn cli-btn-ghost"><i class="pi pi-phone text-[12px]"></i> {{ __('Llamar') }}</a>
+            @php $cWa = preg_replace('/\D/', '', (string) config('company.whatsapp')); $cTel = (string) config('company.phone'); @endphp
+            @if($cWa)
+                <a href="https://wa.me/{{ $cWa }}" target="_blank" class="cli-btn cli-btn-ghost"><i class="pi pi-whatsapp text-[12px]"></i> WhatsApp</a>
+                <a href="tel:{{ preg_replace('/[^\d+]/', '', $cTel ?: $cWa) }}" class="cli-btn cli-btn-ghost"><i class="pi pi-phone text-[12px]"></i> {{ __('Llamar') }}</a>
             @endif
         </div>
 

@@ -13,7 +13,7 @@
     $group    = config('company.group', 'Duna Development Group');
     $location = config('company.location', 'Cap Cana, Punta Cana, República Dominicana');
     $email    = config('company.support_email', 'hello@makairesidences.com');
-    $phone    = config('company.phone', '+1 849 499 2578');
+    $phone    = config('company.phone');
     $website   = config('company.website', 'makairesidences.com');
     $docLabel  = $docLabel ?? '';
     $preheader = $preheader ?? '';

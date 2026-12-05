@@ -358,7 +358,7 @@ body {
 
   <div class="footer">
     <div class="footer-l">{{ __('MAKAI · Duna Development Group') }}</div>
-    <div class="footer-c">+1 (809) 710-9044 · info@dunadevelopment.com · Cap Cana, R.D.</div>
+    <div class="footer-c">{{ collect([config('company.phone'), 'info@dunadevelopment.com', 'Cap Cana, R.D.'])->filter()->implode(' · ') }}</div>
     <div class="footer-r"><span class="f">{{ $referencia }}</span> {{ __('· Validez 30 días naturales') }}</div>
   </div>
 </div>

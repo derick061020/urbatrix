@@ -42,7 +42,7 @@
   // nombre, un correo y un teléfono de ejemplo.
   $advisorName   = optional($unit->agent)->name ?? config('company.group');
   $advisorEmail  = optional($unit->agent)->email ?? config('company.support_email');
-  $advisorPhone  = optional($unit->agent)->phone ?? config('company.phone');
+  $advisorPhone  = config('company.phone');
   $advisorWA     = preg_replace('/\D+/', '', (string) config('company.whatsapp'));
   $advisorInitials = collect(explode(' ', $advisorName))->map(fn($w) => mb_substr($w, 0, 1))->take(2)->implode('');
 
