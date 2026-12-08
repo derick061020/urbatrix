@@ -3119,5 +3119,8 @@
   "Trimestral (cada 3 meses)": "Trimestral (cada 3 meses)",
   "trimestrales": "trimestrales",
   "Una cuota por hito. Si no pones fecha, se estima un mes después del hito anterior.": "Una cuota por hito. Si no pones fecha, se estima un mes después del hito anterior.",
-  "ya pagada": "ya pagada"
+  "ya pagada": "ya pagada",
+    "Solo lectura": "Solo lectura",
+    "Tu cuenta es de solo lectura: puedes consultar la información, pero no modificarla.": "Tu cuenta es de solo lectura: puedes consultar la información, pero no modificarla.",
+    "Acceso de solo lectura: puedes consultar toda la información, pero no modificarla.": "Acceso de solo lectura: puedes consultar toda la información, pero no modificarla."
 }

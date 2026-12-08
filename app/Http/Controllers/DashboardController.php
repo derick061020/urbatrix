@@ -39,7 +39,7 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         // If the user is an admin, redirect to admin dashboard
-        if (Auth::user()?->role === 'admin') {
+        if (Auth::user()?->is_admin) {
             return redirect()->route('admin.crm.dashboard');
         }
 

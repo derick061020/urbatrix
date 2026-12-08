@@ -450,7 +450,7 @@
                 </button>
                 <button type="button" class="flex-1 min-w-0 leading-tight no-underline text-ink-950 text-left bg-transparent border-0 p-0 cursor-pointer" title="{{ __('Editar') }}" onclick="openSettingsModal()">
                     <div class="text-[13px] font-bold text-ink-950 truncate">{{ Auth::user()->name ?? 'Samuel Urbina' }}</div>
-                    <div class="text-[11px] text-ink-500">{{ Auth::user()->role === 'broker' ? __('Brokers') : __('Administrador') }}</div>
+                    <div class="text-[11px] text-ink-500">{{ Auth::user()->role === 'broker' ? __('Brokers') : (Auth::user()->role === 'viewer' ? __('Solo lectura') : __('Administrador')) }}</div>
                 </button>
                 <form method="POST" action="{{ route('logout') }}" class="m-0" data-logout-confirm>
                     @csrf
@@ -491,6 +491,12 @@
 
         {{-- Page content --}}
         <main class="flex-1 overflow-auto bg-white">
+            @if(Auth::user()?->role === 'viewer')
+                <div style="background:#eef4fb;border-bottom:1px solid #cfe0f3;color:#1d4f7a;padding:8px 16px;font-size:13px;display:flex;gap:8px;align-items:center">
+                    <i class="pi pi-eye"></i>
+                    <span>{{ session('error') ?: __('Acceso de solo lectura: puedes consultar toda la información, pero no modificarla.') }}</span>
+                </div>
+            @endif
             @yield('content')
         </main>
     </div>

@@ -4950,7 +4950,7 @@ class AdminController extends Controller
             'extra_emails.*' => ['nullable', 'email', 'max:160'],
             'phone'      => ['nullable', 'string', 'max:30'],
             'country'    => ['nullable', 'string', 'max:10'],
-            'role'       => ['nullable', 'in:user,broker,admin'],
+            'role'       => ['nullable', 'in:user,broker,admin,viewer'],
             // Proyecto por el que el cliente está interesado.
             'project_id' => ['nullable', 'exists:projects,id'],
             'avatar'     => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],

@@ -317,7 +317,7 @@
                 </button>
                 <button type="button" class="flex-1 min-w-0 leading-tight no-underline text-ink-950 text-left bg-transparent border-0 p-0 cursor-pointer" title="{{ __('Editar') }}" onclick="openSettingsModal()">
                     <div class="text-[13px] font-bold text-ink-950 truncate">{{ Auth::user()->name ?? __('Cliente') }}</div>
-                    <div class="text-[11px] text-ink-500">{{ Auth::user()->role === 'admin' ? __('Administrador') : __('Cliente') }}</div>
+                    <div class="text-[11px] text-ink-500">{{ Auth::user()->role === 'viewer' ? __('Solo lectura') : (Auth::user()->role === 'admin' ? __('Administrador') : __('Cliente')) }}</div>
                 </button>
                 <form method="POST" action="{{ route('logout') }}" class="m-0" data-logout-confirm>
                     @csrf

@@ -927,7 +927,7 @@ class DocumentController extends Controller
     private function authorizeAccess(Document $document)
     {
         // Admins can always access any document
-        if (Auth::user()?->role === 'admin') return;
+        if (Auth::user()?->is_admin) return;
 
         $reservation = $document->reservation;
         if ($reservation) {

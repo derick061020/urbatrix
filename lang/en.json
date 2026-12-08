@@ -3283,5 +3283,8 @@
   "Trimestral (cada 3 meses)": "Quarterly (every 3 months)",
   "trimestrales": "quarterly",
   "Una cuota por hito. Si no pones fecha, se estima un mes después del hito anterior.": "One instalment per milestone. If you leave the date empty, it is estimated one month after the previous milestone.",
-  "ya pagada": "already paid"
+  "ya pagada": "already paid",
+    "Solo lectura": "Read only",
+    "Tu cuenta es de solo lectura: puedes consultar la información, pero no modificarla.": "Your account is read-only: you can view the information, but not change it.",
+    "Acceso de solo lectura: puedes consultar toda la información, pero no modificarla.": "Read-only access: you can view all the information, but not change it."
 }

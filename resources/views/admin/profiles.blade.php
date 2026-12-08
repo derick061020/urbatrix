@@ -161,6 +161,7 @@
                         'user'   => __('Clientes'),
                         'admin'  => __('Administradores'),
                         'broker' => __('Brokers'),
+                        'viewer' => __('Solo lectura'),
                         'all'    => __('Todos los roles'),
                     ] as $val => $label)
                         <option value="{{ $val }}" {{ $role === $val ? 'selected' : '' }}>{{ $label }}</option>
@@ -226,6 +227,7 @@
                             $bg = $avBg[$u->id % count($avBg)];
                             $rolePill = match($u->role) {
                                 'admin'   => ['Admin', 'err'],
+                                'viewer'  => [__('Solo lectura'), 'info'],
                                 default   => ['Usuario', 'ok'],
                             };
                         @endphp
@@ -387,6 +389,7 @@
                         <option value="user">{{ __('Usuario') }}</option>
                         <option value="broker">{{ __('Broker') }}</option>
                         <option value="admin">{{ __('Admin') }}</option>
+                        <option value="viewer">{{ __('Solo lectura') }}</option>
                     </select>
                 </div>
             </div>

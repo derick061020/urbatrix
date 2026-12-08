@@ -205,7 +205,14 @@ class User extends Authenticatable
 
     public function getIsAdminAttribute(): bool
     {
-        return $this->role === 'admin';
+        // «viewer» ve el panel como un admin; ReadOnlyViewer le bloquea las escrituras.
+        return in_array($this->role, ['admin', 'viewer'], true);
+    }
+
+    /** Acceso de solo lectura al panel (p. ej. finanzas, auditoría). */
+    public function isViewer(): bool
+    {
+        return $this->role === 'viewer';
     }
 
     /** Puede modificar un plan de pagos ya aceptado o firmado (y dar ese permiso). */
