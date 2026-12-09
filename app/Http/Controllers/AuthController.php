@@ -38,6 +38,15 @@ class AuthController extends Controller
 
         $user = User::where('email', $credentials['email'])->first();
 
+        // Cliente que ya estaba en el CRM pero aún no ha activado su cuenta: existe
+        // sin contraseña. En vez de «credenciales no coinciden», lo mandamos a crear
+        // su contraseña (Registrarse con el mismo correo activa su cuenta y su unidad).
+        if ($user && ! $user->password && $user->role === 'user') {
+            return back()->withErrors([
+                'email' => __('Tu cuenta aún no tiene contraseña. Pulsa «Registrarse» con este mismo correo para crearla y entrar.'),
+            ])->onlyInput('email');
+        }
+
         if (! $user || ! $user->password || ! Hash::check($credentials['password'], $user->password)) {
             return back()->withErrors([
                 'email' => __('Las credenciales no coinciden.'),
@@ -77,11 +86,22 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'full_name' => 'required|string|max:255',
-            'email'     => 'required|email|max:255|unique:users,email',
+            'email'     => 'required|email|max:255',
             'phone'     => 'required|string|max:30',
             'country'   => 'nullable|string|max:10',
             'terms'     => 'accepted',
         ]);
+
+        // ¿Ya existe este correo? Los clientes que trajimos del CRM existen como
+        // usuario SIN contraseña y con su reserva ya asociada: en ese caso no es
+        // un duplicado, es que vienen a activar su cuenta (y verán su unidad sola).
+        // Sólo se bloquea si la cuenta ya tiene contraseña o no es un cliente.
+        $existing = User::where('email', $data['email'])->first();
+        if ($existing && ($existing->password || $existing->role !== 'user')) {
+            return response()->json([
+                'message' => __('Ya existe una cuenta con este correo. Inicia sesión.'),
+            ], 422);
+        }
 
         $code = (string) random_int(100000, 999999);
         $request->session()->put('register', [
@@ -91,6 +111,7 @@ class AuthController extends Controller
             'country'   => $data['country'] ?? 'DO+1',
             'code'      => $code,
             'verified'  => false,
+            'claim'     => (bool) $existing,
         ]);
 
         // Envía el código de verificación por correo.
@@ -146,7 +167,7 @@ class AuthController extends Controller
 
         $data = $request->validate([
             'full_name' => 'required|string|max:255',
-            'email'     => 'required|email|max:255|unique:users,email',
+            'email'     => 'required|email|max:255',
             'phone'     => 'required|string|max:30',
             'country'   => 'nullable|string|max:10',
             'role'      => 'required|in:buyer,broker,agency',
@@ -162,32 +183,58 @@ class AuthController extends Controller
 
         $hasDocs = $request->hasFile('docs');
 
-        $userAttrs = [
-            'name'     => $data['full_name'],
-            'email'    => $data['email'],
-            'password' => bcrypt($data['password']),
-            'role'     => $data['role'] === 'buyer' ? 'user' : 'broker',
-        ];
-        if (Schema::hasColumn('users', 'first_name'))          $userAttrs['first_name']          = $firstName;
-        if (Schema::hasColumn('users', 'last_name'))           $userAttrs['last_name']           = $lastName;
-        if (Schema::hasColumn('users', 'phone'))               $userAttrs['phone']               = $data['phone'];
-        if (Schema::hasColumn('users', 'country'))             $userAttrs['country']             = $data['country'] ?? null;
-        if (Schema::hasColumn('users', 'verification_status')) {
-            // Brokers/agencies + anyone who uploaded docs → pending admin verification.
-            // Buyers who skipped docs → approved immediately (no verification needed).
-            $userAttrs['verification_status'] = ($hasDocs || $userAttrs['role'] === 'broker') ? 'pending' : 'approved';
+        // ¿Es la activación de un cliente que ya estaba en el CRM (sin contraseña)?
+        // En ese caso NO creamos otra cuenta: fijamos su contraseña sobre la que ya
+        // existe, para que conserve su reserva y su unidad ya asociadas. El código
+        // enviado al correo garantiza que es su titular quien la activa.
+        $existing = User::where('email', $data['email'])->first();
+        $claim    = $existing && ! $existing->password && $existing->role === 'user';
+
+        if ($existing && ! $claim) {
+            return response()->json([
+                'message' => __('Ya existe una cuenta con este correo. Inicia sesión.'),
+            ], 422);
         }
 
-        $user = User::create($userAttrs);
+        if ($claim) {
+            // Activar cuenta importada: contraseña nueva + aprobada; completamos
+            // sólo los datos que falten para no pisar lo que ya trae del CRM.
+            $user   = $existing;
+            $update = ['password' => bcrypt($data['password'])];
+            if (Schema::hasColumn('users', 'phone')   && empty($user->phone))   $update['phone']   = $data['phone'];
+            if (Schema::hasColumn('users', 'country') && empty($user->country)) $update['country'] = $data['country'] ?? null;
+            if (Schema::hasColumn('users', 'verification_status')) {
+                $update['verification_status'] = 'approved';
+            }
+            $user->update($update);
+        } else {
+            $userAttrs = [
+                'name'     => $data['full_name'],
+                'email'    => $data['email'],
+                'password' => bcrypt($data['password']),
+                'role'     => $data['role'] === 'buyer' ? 'user' : 'broker',
+            ];
+            if (Schema::hasColumn('users', 'first_name'))          $userAttrs['first_name']          = $firstName;
+            if (Schema::hasColumn('users', 'last_name'))           $userAttrs['last_name']           = $lastName;
+            if (Schema::hasColumn('users', 'phone'))               $userAttrs['phone']               = $data['phone'];
+            if (Schema::hasColumn('users', 'country'))             $userAttrs['country']             = $data['country'] ?? null;
+            if (Schema::hasColumn('users', 'verification_status')) {
+                // Brokers/agencies + anyone who uploaded docs → pending admin verification.
+                // Buyers who skipped docs → approved immediately (no verification needed).
+                $userAttrs['verification_status'] = ($hasDocs || ($data['role'] !== 'buyer')) ? 'pending' : 'approved';
+            }
 
-        // «Agencia» y «broker» comparten el rol broker: el tipo se guarda en su
-        // ficha de alta, que rellena nada más entrar (/broker/alta).
-        if ($userAttrs['role'] === 'broker') {
-            \App\Models\BrokerProfile::create([
-                'user_id' => $user->id,
-                'kind'    => $data['role'] === 'agency' ? 'agency' : 'broker',
-                'data'    => ['nombre' => $data['full_name'], 'email' => $data['email'], 'tel' => $data['phone']],
-            ]);
+            $user = User::create($userAttrs);
+
+            // «Agencia» y «broker» comparten el rol broker: el tipo se guarda en su
+            // ficha de alta, que rellena nada más entrar (/broker/alta).
+            if ($user->role === 'broker') {
+                \App\Models\BrokerProfile::create([
+                    'user_id' => $user->id,
+                    'kind'    => $data['role'] === 'agency' ? 'agency' : 'broker',
+                    'data'    => ['nombre' => $data['full_name'], 'email' => $data['email'], 'tel' => $data['phone']],
+                ]);
+            }
         }
 
         // Persist uploaded onboarding docs + remember id_front path on the user
