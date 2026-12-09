@@ -82,10 +82,10 @@
                                     @else
                                         <span class="w-5 h-5 rounded-full border border-ink-300 bg-white"></span>
                                     @endif
-                                    <span class="font-semibold {{ $s[1] > 0 ? 'text-ink-950' : 'text-ink-400' }}">{{ $s[0] }}</span>
+                                    <span class="font-semibold {{ $s[1] > 0 ? 'text-ink-950' : 'text-ink-400' }}">{{ $s[0] === '—' ? '—' : __($s[0]) }}</span>
                                 </div>
                                 <div class="text-[11px] {{ $s[1] > 0 ? 'text-ink-500' : 'text-ink-400' }}">
-                                    {{ $s[3] }} <span class="ml-2 font-bold" style="color:{{ $s[2] }}">{{ $s[1] }}%</span>
+                                    {{ $s[3] === '—' ? '—' : __($s[3]) }} <span class="ml-2 font-bold" style="color:{{ $s[2] }}">{{ $s[1] }}%</span>
                                 </div>
                             </div>
                             <div class="cli-progress"><span style="background:{{ $s[2] }};width:{{ $s[1] }}%"></span></div>

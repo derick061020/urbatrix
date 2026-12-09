@@ -21,6 +21,13 @@ return [
     'group'        => env('COMPANY_GROUP', 'Duna Development Group'),
     'location'     => env('COMPANY_LOCATION', 'Cap Cana, República Dominicana'),
 
+    // Entrega por etapas (dato del proyecto). Se muestra en «Avance de obra».
+    // Cada etapa: n (número) y date (periodo). En la vista se traduce «Etapa :n».
+    'delivery_stages' => [
+        ['n' => 1, 'date' => 'Q4 2028'],
+        ['n' => 2, 'date' => 'Q4 2029'],
+    ],
+
     // Emisor de los comprobantes
     'legal_name'   => env('COMPANY_LEGAL_NAME', 'IGUANAS LAKE CONDO & RESIDENCE SRL'),
     'rnc'          => env('COMPANY_RNC', ''),

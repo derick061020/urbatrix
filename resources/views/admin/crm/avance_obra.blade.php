@@ -15,7 +15,9 @@
     @endif
 
     @php
-        $deliveryGlobal = optional($latest)->estimated_delivery ?: 'Q4 2026';
+        $deliveryStages = collect(config('company.delivery_stages', []))
+            ->map(fn ($s) => __('Etapa :n', ['n' => $s['n']]).' '.$s['date'])->join(' · ');
+        $deliveryGlobal = $deliveryStages ?: (optional($latest)->estimated_delivery ?: 'Q4 2026');
         $overall = optional($latest)->overall_progress ?? (int) optional($activeProject)->progress ?? 0;
         $phases  = optional($latest)->phases ?: [];
         $unitsCount = optional($activeProject)->total_units ?? 0;
@@ -24,7 +26,7 @@
     @endphp
 
     <div class="flex items-center justify-between">
-        <div class="text-[14px] font-semibold text-ink-700">Entrega estimada {{ $deliveryGlobal }}</div>
+        <div class="text-[14px] font-semibold text-ink-700">{{ __('Entrega estimada') }} {{ $deliveryGlobal }}</div>
         <div class="flex items-center gap-2">
             <a href="{{ route('admin.crm.export', ['resource' => 'avance-obra']) }}" class="crm-btn crm-btn-ghost"><i class="pi pi-upload"></i> {{ __('Exportar') }}</a>
             <button type="button" class="crm-btn crm-btn-primary" onclick="document.getElementById('reportModal').showModal()"><i class="pi pi-plus"></i> {{ __('Nuevo reporte') }}</button>
@@ -38,7 +40,7 @@
             @php $isActive = optional($activeProject)->id === $p->id; @endphp
             <div class="px-4 py-2 rounded-lg border text-left {{ $isActive ? 'border-brand bg-brand-tint text-brand' : 'border-ink-200 text-ink-400 opacity-50 cursor-not-allowed' }}" @unless($isActive) title="{{ __('Solo el proyecto activo registra avance de obra') }}" @endunless>
                 <div class="text-[13px] font-semibold">{{ $p->name }}</div>
-                <div class="text-[10px] opacity-70">{{ $isActive ? 'Activo · '.$p->progress.'%' : ($p->stage ?: 'En preparación') }}</div>
+                <div class="text-[10px] opacity-70">{{ $isActive ? __('Activo').' · '.$p->progress.'%' : ($p->stage ?: __('En preparación')) }}</div>
             </div>
         @endforeach
     </div>
@@ -48,7 +50,7 @@
         {{-- Progress card --}}
         <div class="crm-card overflow-hidden">
             <div class="px-5 py-3 border-b border-ink-100">
-                <h3 class="text-[14px] font-semibold text-ink-900">{{ optional($activeProject)->name ?? config('company.project') }} — Progreso general</h3>
+                <h3 class="text-[14px] font-semibold text-ink-900">{{ optional($activeProject)->name ?? config('company.project') }} — {{ __('Progreso general') }}</h3>
             </div>
             <div class="p-5">
                 <div class="flex items-center gap-5 mb-5">
@@ -65,7 +67,7 @@
                     <div>
                         <div class="text-[14px] font-semibold text-ink-900">{{ __('Avance global de obra') }}</div>
                         <div class="text-[12px] text-ink-500">{{ collect([$unitsCount ? trans_choice(':count unidad|:count unidades', $unitsCount, ['count' => $unitsCount]) : null, $location])->filter()->join(' · ') }}</div>
-                        <div class="text-[11px] text-ink-400 mt-1">Entrega estimada {{ $deliveryGlobal }}</div>
+                        <div class="text-[11px] text-ink-400 mt-1">{{ __('Entrega estimada') }} {{ $deliveryGlobal }}</div>
                     </div>
                 </div>
 
@@ -76,9 +78,9 @@
                             <div class="flex items-center justify-between text-[12px] mb-1">
                                 <div class="flex items-center gap-2 text-ink-700">
                                     <span class="dot" style="background:{{ $color }}"></span>
-                                    <span class="font-semibold">{{ $s['name'] ?? '—' }}</span>
+                                    <span class="font-semibold">{{ isset($s['name']) ? __($s['name']) : '—' }}</span>
                                 </div>
-                                <div class="text-ink-500">{{ $s['date'] ?? '—' }} · <span class="font-bold text-ink-700">{{ $pct }}%</span></div>
+                                <div class="text-ink-500">{{ isset($s['date']) ? __($s['date']) : '—' }} · <span class="font-bold text-ink-700">{{ $pct }}%</span></div>
                             </div>
                             <div class="crm-progress"><span style="background:{{ $color }};width:{{ $pct }}%"></span></div>
                         </div>
@@ -103,7 +105,7 @@
                                 <div class="text-[13px] font-semibold text-ink-900">{{ $r->period }} — {{ $r->title }}</div>
                                 <div class="text-[11px] text-ink-500 mt-0.5">{{ $r->description }}</div>
                                 <div class="flex items-center gap-3 mt-2">
-                                    <span class="text-[11px] text-ink-400">{{ $r->overall_progress }}% · {{ $r->photos ? count($r->photos).' fotos' : 'sin fotos' }}</span>
+                                    <span class="text-[11px] text-ink-400">{{ $r->overall_progress }}% · {{ $r->photos ? trans_choice(':count foto|:count fotos', count($r->photos), ['count' => count($r->photos)]) : __('sin fotos') }}</span>
                                     <button type="button" onclick="openReportModal({{ $r->id }})" class="inline-flex items-center gap-1 text-[11px] text-brand font-semibold hover:underline"><i class="pi pi-eye text-[10px]"></i> {{ __('Ver reporte') }}</button>
                                     <form method="POST" action="{{ route('admin.crm.avance-obra.notify', $r) }}">
                                         @csrf
@@ -111,7 +113,7 @@
                                     </form>
                                 </div>
                                 @if($r->notified_at)
-                                    <div class="text-[10px] text-ink-400 mt-1">Última notificación: {{ $r->notified_count }} compradores · {{ $r->notified_at->format('d/m/Y H:i') }}</div>
+                                    <div class="text-[10px] text-ink-400 mt-1">{{ __('Última notificación: :count compradores', ['count' => $r->notified_count]) }} · {{ $r->notified_at->format('d/m/Y H:i') }}</div>
                                 @endif
                             </div>
                             <div class="text-[10px] text-ink-400 whitespace-nowrap">{{ optional($r->published_at)->format('Y-m-d') }}</div>
@@ -129,7 +131,7 @@
 
     <div class="p-3 rounded-lg bg-info-soft border border-info/20 text-[11px] text-ink-600 flex items-center gap-2">
         <i class="pi pi-info-circle text-info"></i>
-        Al publicar un reporte se envía automáticamente la notificación "nuevo reporte" por correo a todos los compradores activos del proyecto.
+        {{ __('Al publicar un reporte se envía automáticamente la notificación «nuevo reporte» por correo a todos los compradores activos del proyecto.') }}
     </div>
 </div>
 
@@ -188,7 +190,7 @@
         <div class="p-6 space-y-5 max-h-[72vh] overflow-y-auto">
             {{-- Proyecto (fijo) --}}
             <div class="px-4 py-2.5 rounded-lg bg-ink-50 border border-ink-100 text-[12px] text-ink-600">
-                Proyecto: <span class="font-semibold text-ink-900">{{ optional($activeProject)->name ?? config('company.project') }}</span>
+                {{ __('Proyecto') }}: <span class="font-semibold text-ink-900">{{ optional($activeProject)->name ?? config('company.project') }}</span>
                 @if($location)<span class="text-ink-400"> · {{ $location }}</span>@endif
             </div>
 
@@ -212,7 +214,7 @@
             {{-- Título --}}
             <div>
                 <label class="text-[11px] font-semibold uppercase tracking-wide text-ink-500">{{ __('Título') }}</label>
-                <input type="text" name="title" required value="Reporte mensual" class="crm-input mt-1 w-full">
+                <input type="text" name="title" required value="{{ __('Reporte mensual') }}" class="crm-input mt-1 w-full">
             </div>
 
             {{-- Avance por fase --}}
@@ -229,7 +231,7 @@
                             <div class="grid grid-cols-[140px_1fr_44px] items-center gap-3">
                                 <div class="aor-name flex items-center gap-1.5 text-[13px] font-semibold text-ink-800">
                                     <i class="pi pi-check-circle aor-check text-ok text-[12px]"></i>
-                                    <span>{{ $ph['name'] }}</span>
+                                    <span>{{ __($ph['name']) }}</span>
                                 </div>
                                 <input type="range" min="0" max="100" value="{{ $pct }}" class="aor-range" style="--val: {{ $pct }}%" data-idx="{{ $i }}" oninput="aorPhase(this)">
                                 <div class="text-[12px] font-bold text-ink-700 text-right" id="aorLbl-{{ $i }}">{{ $pct }}%</div>
