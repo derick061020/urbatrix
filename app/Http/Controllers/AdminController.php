@@ -2500,6 +2500,93 @@ class AdminController extends Controller
         return view('admin.crm.tareas', compact('items', 'filtro', 'reservations', 'projects'));
     }
 
+    /**
+     * Sube un documento de plan de pagos (PDF/imagen), lo lee con OpenAI y crea
+     * las cuotas del expediente. Guardado directo; el asesor elige en cada
+     * subida si reemplaza las cuotas pendientes o las anade.
+     */
+    public function importPaymentPlanDocument(Request $request, Reservation $reservation)
+    {
+        if (Auth::user()->role === 'broker') {
+            $allowed = Auth::user()->assignedUnits()->pluck('units.id')->map(fn($i) => (string) $i)->all();
+            if (! in_array((string) $reservation->unit_id, $allowed, true)) {
+                abort(403, __('No tienes acceso a este expediente.'));
+            }
+        }
+
+        $request->validate([
+            'document' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|max:15360',
+            'mode'     => 'required|in:replace,append',
+        ]);
+
+        $file = $request->file('document');
+
+        // Fecha de referencia para plazos relativos del documento.
+        $reference = $reservation->payment_start_date ?? $reservation->created_at ?? now();
+        if (! ($reference instanceof \Carbon\Carbon)) {
+            $reference = \Carbon\Carbon::parse($reference);
+        }
+
+        try {
+            $result = (new \App\Services\PaymentPlanExtractor())->extract($file, $reference);
+        } catch (\Throwable $e) {
+            return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        // Guarda el documento origen por si hay que auditarlo luego.
+        $stored = $file->storeAs(
+            'payment-plans',
+            'EXP'.str_pad((string) $reservation->id, 4, '0', STR_PAD_LEFT).'-'.now()->format('Ymd-His').'.'.strtolower($file->getClientOriginalExtension()),
+            'public'
+        );
+
+        $created = DB::transaction(function () use ($reservation, $result, $request, $reference) {
+            // Reemplazar: borra las cuotas pendientes salvo las que llevan dinero
+            // o comprobante (reserva, pagadas, abonos parciales, con recibo).
+            if ($request->input('mode') === 'replace') {
+                $reservation->payments()
+                    ->where('status', '!=', 'paid')
+                    ->where(function ($q) {
+                        $q->whereNull('paid_amount')->orWhere('paid_amount', '<=', 0);
+                    })
+                    ->whereNull('receipt_path')
+                    ->where('payment_type', '!=', 'reservation')
+                    ->delete();
+            }
+
+            $base = $reference->copy();
+            $n = 0;
+            foreach ($result['payments'] as $p) {
+                $due = $p['due_date'];
+                if (! $due) {
+                    // Sin fecha legible: la calcula desde el inicio del plan,
+                    // desplazando por numero de cuota si lo hay.
+                    $offset = $p['installment_number'] ? (int) $p['installment_number'] : $n + 1;
+                    $due = $base->copy()->addMonthsNoOverflow($offset)->format('Y-m-d');
+                }
+                Payment::create([
+                    'reservation_id'     => $reservation->id,
+                    'payment_type'       => $p['type'],
+                    'installment_number' => $p['installment_number'],
+                    'label'              => $p['concept'],
+                    'amount'             => $p['amount'],
+                    'due_date'           => $due,
+                    'status'             => 'pending',
+                ]);
+                $n++;
+            }
+            return $n;
+        });
+
+        return response()->json([
+            'ok'       => true,
+            'created'  => $created,
+            'currency' => $result['currency'],
+            'mode'     => $request->input('mode'),
+            'message'  => __(':count cuotas creadas desde el documento.', ['count' => $created]),
+        ]);
+    }
+
     public function crmPagos($id)
     {
         $reservation = Reservation::with(['unit', 'payments'])->findOrFail($id);

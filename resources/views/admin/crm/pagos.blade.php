@@ -156,6 +156,7 @@
                     </div>
                 </div>
                 <div class="flex gap-2">
+                    <button onclick="openImportPlanModal()" class="bg-[#625441] text-white rounded px-3 py-1.5 text-xs font-semibold hover:bg-[#4f4435] flex items-center gap-1.5"><i class="pi pi-sparkles text-[11px]"></i> {{ __('Subir plan de pagos') }}</button>
                     <button onclick="openWireTransferModal()" class="border border-[#667b6a] text-[#667b6a] rounded px-3 py-1.5 text-xs font-semibold hover:bg-[#667b6a]/10">{{ __('Datos transferencia') }}</button>
                     <a href="/dashboard?reservation={{ $reservation->id }}" class="bg-[#667b6a] text-white rounded px-3 py-1.5 text-xs font-semibold hover:bg-[#5a6d5e]">{{ __('Ver Expediente') }}</a>
                 </div>
@@ -546,6 +547,45 @@
         </div>
     </div>
 </div>
+
+<!-- Modal: Subir plan de pagos (IA) -->
+<div id="importPlanModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-md">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-bold text-[#625441] flex items-center gap-2"><i class="pi pi-sparkles"></i> {{ __('Subir plan de pagos') }}</h3>
+            <button type="button" onclick="closeImportPlanModal()" class="text-gray-400 hover:text-gray-600"><i class="pi pi-times"></i></button>
+        </div>
+        <form id="importPlanForm" class="p-5 space-y-4">
+            <p class="text-sm text-gray-600">{{ __('Sube el documento del plan de pagos (PDF o imagen). Lo leemos con IA y creamos las cuotas automáticamente.') }}</p>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">{{ __('Documento') }}</label>
+                <input type="file" id="importPlanFile" name="document" accept=".pdf,.jpg,.jpeg,.png,.webp" required
+                       class="block w-full text-sm text-gray-700 border border-gray-300 rounded-lg cursor-pointer focus:outline-none file:mr-3 file:py-2 file:px-4 file:border-0 file:text-sm file:font-semibold file:bg-[#667b6a] file:text-white hover:file:bg-[#5a6d5e]">
+                <p class="text-xs text-gray-400 mt-1">{{ __('PDF, JPG, PNG o WEBP · hasta 15 MB') }}</p>
+            </div>
+            <div>
+                <span class="block text-sm font-semibold text-gray-700 mb-1">{{ __('¿Qué hago con las cuotas pendientes?') }}</span>
+                <label class="flex items-start gap-2 text-sm text-gray-700 mb-1">
+                    <input type="radio" name="mode" value="replace" checked class="mt-1">
+                    <span>{{ __('Reemplazar las pendientes') }} <span class="text-gray-400">— {{ __('conserva las pagadas y con comprobante') }}</span></span>
+                </label>
+                <label class="flex items-start gap-2 text-sm text-gray-700">
+                    <input type="radio" name="mode" value="append" class="mt-1">
+                    <span>{{ __('Añadir a las que ya hay') }}</span>
+                </label>
+            </div>
+            <div id="importPlanStatus" class="hidden text-sm rounded-lg px-3 py-2"></div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="closeImportPlanModal()" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm hover:bg-gray-300">{{ __('Cancelar') }}</button>
+                <button type="submit" id="importPlanSubmit" class="bg-[#625441] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#4f4435] flex items-center gap-2">
+                    <span id="importPlanSpinner" class="hidden"><i class="pi pi-spin pi-spinner"></i></span>
+                    <span id="importPlanBtnText">{{ __('Leer y crear cuotas') }}</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @endsection
 
 @section('scripts')
@@ -857,5 +897,51 @@ document.addEventListener('keydown', function(e) {
         closePaymentModal();
     }
 });
+
+// ───── Subir plan de pagos (IA) ─────
+function openImportPlanModal(){ document.getElementById('importPlanModal').classList.remove('hidden'); }
+function closeImportPlanModal(){ document.getElementById('importPlanModal').classList.add('hidden'); }
+document.getElementById('importPlanForm')?.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const fileEl  = document.getElementById('importPlanFile');
+    const statusEl= document.getElementById('importPlanStatus');
+    const btn     = document.getElementById('importPlanSubmit');
+    const spin    = document.getElementById('importPlanSpinner');
+    const btnText = document.getElementById('importPlanBtnText');
+    if(!fileEl.files.length){ return; }
+    const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    const fd = new FormData();
+    fd.append('document', fileEl.files[0]);
+    fd.append('mode', this.querySelector('input[name="mode"]:checked').value);
+    fd.append('_token', csrf);
+    btn.disabled = true; spin.classList.remove('hidden');
+    btnText.textContent = @json(__('Leyendo documento…'));
+    statusEl.className = 'text-sm rounded-lg px-3 py-2 bg-blue-50 text-blue-700';
+    statusEl.textContent = @json(__('Subiendo y analizando con IA. Puede tardar unos segundos…'));
+    statusEl.classList.remove('hidden');
+    const reset = () => { btn.disabled=false; spin.classList.add('hidden'); btnText.textContent=@json(__('Leer y crear cuotas')); };
+    try{
+        const res = await fetch(@json(route('admin.crm.payment-plan.import', $reservation)), {
+            method:'POST',
+            headers:{ 'X-CSRF-TOKEN': csrf, 'Accept':'application/json' },
+            body: fd,
+        });
+        const data = await res.json().catch(()=>({}));
+        if(res.ok && data.ok){
+            statusEl.className = 'text-sm rounded-lg px-3 py-2 bg-green-50 text-green-700';
+            statusEl.textContent = (data.message || '') + ' ' + @json(__('Actualizando…'));
+            setTimeout(()=>window.location.reload(), 900);
+        } else {
+            statusEl.className = 'text-sm rounded-lg px-3 py-2 bg-red-50 text-red-700';
+            statusEl.textContent = data.message || @json(__('No se pudo procesar el documento.'));
+            reset();
+        }
+    } catch(err){
+        statusEl.className = 'text-sm rounded-lg px-3 py-2 bg-red-50 text-red-700';
+        statusEl.textContent = @json(__('Error de red al subir el documento.'));
+        reset();
+    }
+});
+
 </script>
 @stop
