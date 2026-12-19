@@ -938,6 +938,19 @@
       });
     });
 
+    // Lee el plan que el asesor dejó en el simulador (entrada % y nº de cuotas)
+    // y lo pasa a la ficha como querystring, para que el PDF muestre EXACTAMENTE
+    // lo simulado y no un plan por defecto (Ernesto, 18 dic).
+    window.planSimuladoQS = function () {
+      const e = document.getElementById('psEntrada');
+      const c = document.getElementById('psCuotas');
+      const p = new URLSearchParams();
+      if (e && e.value) p.set('entrada', e.value);
+      if (c && c.value) p.set('cuotas', c.value);
+      const qs = p.toString();
+      return qs ? ('?' + qs) : '';
+    };
+
     // Loads the property sheet into a hidden, off-screen iframe instead of
     // navigating to a new tab. The iframe page scales itself and auto-triggers
     // its own print dialog, so the user stays on the home page the whole time.
@@ -947,7 +960,7 @@
         alert('{{ __("Primero abre los detalles de una unidad.") }}');
         return;
       }
-      const url = '/property-pdf/' + encodeURIComponent(currentOpenUnit);
+      const url = '/property-pdf/' + encodeURIComponent(currentOpenUnit) + planSimuladoQS();
       // Reuse a single hidden iframe; drop any previous one first.
       const prev = document.getElementById('pdfPrintFrame');
       if (prev) prev.remove();
@@ -4098,6 +4111,11 @@
       const recipient = prompt('¿Para quién es esta ficha? (opcional)', '');
       const params = new URLSearchParams();
       if (recipient && recipient.trim()) params.set('to', recipient.trim());
+      // Arrastra también el plan simulado (entrada % y cuotas), si lo hay.
+      const e = document.getElementById('psEntrada');
+      const c = document.getElementById('psCuotas');
+      if (e && e.value) params.set('entrada', e.value);
+      if (c && c.value) params.set('cuotas', c.value);
       const qs = params.toString();
       const url = '/property-pdf/' + encodeURIComponent(currentOpenUnit) + (qs ? '?' + qs : '');
       window.open(url, '_blank', 'noopener');

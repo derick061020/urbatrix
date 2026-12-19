@@ -24,14 +24,33 @@
   $bathrooms   = $unit->bathrooms ?: '—';
   $parking     = $unit->parking_bays ?: '—';
 
-  $reserveAmt  = '$5,000';
-  $initialPct  = 29;
-  $constructPct = 35;
-  $finalPct    = 35;
-  $reservePct  = max(0, 100 - $initialPct - $constructPct - $finalPct);
-  $initialAmt  = '$' . number_format($price * $initialPct / 100, 0, '.', ',');
-  $constructAmt = '$' . number_format($price * $constructPct / 100, 0, '.', ',');
-  $finalAmt    = '$' . number_format($price * $finalPct / 100, 0, '.', ',');
+  // El plan de pagos sale del MISMO modelo que el simulador de la ficha
+  // (PaymentPlanModel) y respeta lo que el asesor simuló: la entrada % y el
+  // número de cuotas llegan por querystring (?entrada=25&cuotas=9) desde el
+  // botón «Descargar». Sin parámetros, los valores típicos del proyecto.
+  // Antes estaba hardcodeado 29/35/35 y no cuadraba con el simulador (Ernesto, 18 dic).
+  $plan        = \App\Support\PaymentPlanModel::rules();
+  $entradaPct  = (int) request('entrada', $plan['entrada_tipica']);
+  $entradaPct  = max($plan['entrada_min'], min($plan['entrada_max'], $entradaPct));
+  $cuotas      = (int) request('cuotas', $plan['cuotas_tipicas']);
+  $cuotas      = max($plan['cuotas_min'], min($plan['cuotas_max'], $cuotas));
+
+  $entradaMonto = $price * $entradaPct / 100;        // entrada (reserva incluida)
+  $entregaMonto = $price * $plan['entrega'];         // contra entrega (fracción fija)
+  $obraMonto    = max(0, $price - $entradaMonto - $entregaMonto);
+  $reservaMonto = min($plan['reserva_monto'], $entradaMonto);
+  $completivo   = max(0, $entradaMonto - $reservaMonto);  // completivo hasta la entrada %
+  $cuotaMensual = $cuotas > 0 ? $obraMonto / $cuotas : 0;
+
+  $reserveAmt   = '$' . number_format($reservaMonto, 0, '.', ',');
+  $initialAmt   = '$' . number_format($completivo, 0, '.', ',');
+  $constructAmt = '$' . number_format($obraMonto, 0, '.', ',');
+  $finalAmt     = '$' . number_format($entregaMonto, 0, '.', ',');
+
+  $reservePct   = $price > 0 ? round($reservaMonto / $price * 100, 1) : 0;
+  $initialPct   = $price > 0 ? round($completivo   / $price * 100, 1) : 0;
+  $constructPct = $price > 0 ? round($obraMonto    / $price * 100, 1) : 0;
+  $finalPct     = $price > 0 ? round($entregaMonto / $price * 100, 1) : 0;
 
   $now         = now();
   $dateStr     = $now->locale(app()->getLocale())->isoFormat(__('dddd, D [de] MMMM [de] YYYY')) . ' · ' . $now->format('h:i A');
@@ -365,7 +384,7 @@ body {
   <div class="sec-title">Plan de pagos · Total {{ $priceFmt }} USD</div>
   <div class="payment-grid">
     <div class="payment-card">
-      <div class="payment-pct">{{ number_format(5000 / max($price,1) * 100, 1) }}%</div>
+      <div class="payment-pct">{{ $reservePct }}%</div>
       <div class="payment-label">{{ __('Reserva') }}</div>
       <div class="payment-amount">{{ $reserveAmt }}</div>
       <div class="payment-timing">{{ __('A la firma') }}</div>
@@ -380,7 +399,7 @@ body {
       <div class="payment-pct">{{ $constructPct }}%</div>
       <div class="payment-label">{{ __('Construcción') }}</div>
       <div class="payment-amount">{{ $constructAmt }}</div>
-      <div class="payment-timing">18 meses</div>
+      <div class="payment-timing">{{ $cuotas }} {{ __('cuotas') }}</div>
     </div>
     <div class="payment-card">
       <div class="payment-pct">{{ $finalPct }}%</div>
